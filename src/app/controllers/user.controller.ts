@@ -20,6 +20,16 @@ const register = async (req: Request, res: Response): Promise<void> => {
     const email = req.body.email;
     const password = await hash(req.body.password);
     try {
+        const result = await users.getUser(email);
+        if (result.length > 0) {
+            res.status(403).send(`User with email ${email} already exists`);
+            return;
+        }
+    } catch (err) {
+        Logger.error(err);
+        res.status(500).send("Internal Server error");
+    }
+    try {
         const result = await users.insert(email, firstName, lastName, password);
         res.status(201).send(`user_id: ${result.insertId}`);
     } catch (err) {
@@ -30,13 +40,39 @@ const register = async (req: Request, res: Response): Promise<void> => {
 }
 
 const login = async (req: Request, res: Response): Promise<void> => {
+    Logger.info(`Log in user ${req.body.email}`);
+    const email: string = req.body.email;
+    const password: string = req.body.password;
+    let currentUser: any = null;
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        const result = await users.getUser(email);
+        if (result.length === 0) {
+            res.status(403).send('User not found');
+            return;
+        } else {
+            const valid = await compare(password, result[0].password);
+            if (!valid) {
+                res.status(401).send('Invalid login');
+                return;
+            } else {
+                currentUser = result[0];
+            }
+        }
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";
         res.status(500).send();
+    }
+    if (currentUser === null) {
+        res.status(403).send('Invalid login');
+    } else {
+        try {
+            const result = await users.authoriseUser(currentUser.email);
+            res.status(200).send(`user_id: ${result.insertId}`);
+        } catch (err) {
+            Logger.error(err);
+            res.status(500).send();
+        }
     }
 }
 
