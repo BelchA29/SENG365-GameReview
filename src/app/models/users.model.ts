@@ -31,19 +31,20 @@ export async function getUserById (id: number): Promise<any> {
 
 
 export async function authoriseUser (email: string) {
+    const token = Buffer.from(email).toString('base64');
     Logger.info(`Add token for user: ${email}`);
     const conn = await getPool().getConnection();
     const query = 'update user set auth_token= ? where email = ?';
-    const [ result ] = await conn.query(query, ["token", email]);
+    const [ result ] = await conn.query(query, [token, email]);
     await conn.release();
     return result;
 }
 
-export async function unauthoriseUser (email: string) {
-    Logger.info(`Add token for user: ${email}`);
+export async function unauthoriseUsers () {
+    Logger.info(`tokens all null`);
     const conn = await getPool().getConnection();
-    const query = 'update user set auth_token= ? where email = ?';
-    const [ result ] = await conn.query(query, [null, email]);
+    const query = 'update user set auth_token= NULL ';
+    const [ result ] = await conn.query(query );
     await conn.release();
     return result;
 }
