@@ -11,7 +11,7 @@ export async function insert(email: any, firstName: any, lastName: any, password
 }
 
 
-export async function getUserByEmail (email: string): Promise<any> {
+export async function getUserByEmail (email: string): Promise<User[]> {
     Logger.info(`Getting user with email: ${email}`);
     const conn = await getPool().getConnection();
     const query = 'select * from user where email = ?';
@@ -20,7 +20,7 @@ export async function getUserByEmail (email: string): Promise<any> {
     return rows;
 }
 
-export async function getUserById (id: number): Promise<any> {
+export async function getUserById (id: number): Promise<User[]> {
     Logger.info(`Getting user with Id: ${id}`);
     const conn = await getPool().getConnection();
     const query = 'select * from user where id = ?';

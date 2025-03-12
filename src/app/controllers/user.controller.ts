@@ -14,38 +14,58 @@ const register = async (req: Request, res: Response): Promise<void> => {
         res.status(400).send();
         return;
     }
-    const currentUser = await getUserByEmail(req.body.email)
+    const currentUser = await getUserByEmail(req.body.email) || null;
 
     if (currentUser !== null) {
         res.status(400).send(`User already exists ${currentUser}`);
     }
 
-    const firstName = req.body.firstName;
-    const lastName = req.body.lastName;
-    const email = req.body.email;
+    const firstName: string = req.body.firstName;
+    const lastName: string = req.body.lastName;
+    const email: string = req.body.email;
     const password = await hash(req.body.password);
+    let registeredResult = null
 
     try {
-        const result = await users.insert(email, firstName, lastName, password);
-        res.status(201).send(`user_id: ${result.insertId}`);
+        registeredResult = await users.insert(email, firstName, lastName, password);
     } catch (err) {
         Logger.error(err);
         res.statusMessage = `Error registering user ${email}: ${err.message}`;
         res.status(500).send();
+    }
+
+    if (registeredResult !== null) {
+        try{
+            const usersById = await users.getUserById(registeredResult.insertId);
+            if (usersById.length > 0) {
+                res.status(201).send({"userId": usersById[0].userId});
+
+            } else {
+                res.status(500).send(`No new user found with id ${registeredResult.insertId}`)
+            }
+
+        } catch (err) {
+            Logger.error(err);
+            res.status(500).send("Error finding new registered user");
+        }
     }
 }
 
 const login = async (req: Request, res: Response): Promise<void> => {
     Logger.info(`Log in user ${req.body.email}`);
 
+    // Check all inputs are valid and not missing any unnecessary fields
     const validation = await validate(schemas.user_login, req.body);
     if (validation !== true) {
         res.statusMessage = `Invalid login`;
         res.status(400).send();
         return;
     }
+    // assign body to individual constants
     const email: string = req.body.email;
     const password: string = req.body.password;
+
+    // check user exists and that the entered password is correct
     const currentUser = await getUserByEmail(email)
     if (currentUser === null) {
         res.status(401).send('User not found');
@@ -57,13 +77,18 @@ const login = async (req: Request, res: Response): Promise<void> => {
             return;
         }
     }
+
+    // Authorise the user
     try {
-        const result = await users.authoriseUser(currentUser.email);
-        res.status(200).send(`user_id: ${result.insertId}`);
+        await users.authoriseUser(currentUser.email);
     } catch (err) {
         Logger.error(err);
         res.status(500).send();
     }
+    const newUser: User = await getUserByEmail(currentUser.email);
+    Logger.debug(typeof newUser);
+    Logger.debug(newUser);
+    res.status(200).send(newUser);
 }
 
 const logout = async (req: Request, res: Response): Promise<void> => {
@@ -73,7 +98,7 @@ const logout = async (req: Request, res: Response): Promise<void> => {
         token = token[0]
     }
     try {
-        users.unauthoriseUser(token);
+        await users.unauthoriseUser(token);
         res.status(200).send();
     } catch (err) {
         Logger.error(err);
@@ -93,16 +118,16 @@ const view = async (req: Request, res: Response): Promise<void> => {
         }
         const userDetails = result[0]
         let authorisedDetails
-        if (userDetails.auth_token !== null) {
+        if (userDetails.token !== null) {
             authorisedDetails = {
                 "email": userDetails.email,
-                "firstName": userDetails.first_name,
-                "lastName": userDetails.last_name
+                "firstName": userDetails.firstName,
+                "lastName": userDetails.lastName
             }
         } else {
             authorisedDetails = {
-                "firstName": userDetails.first_name,
-                "lastName": userDetails.last_name
+                "firstName": userDetails.firstName,
+                "lastName": userDetails.lastName
             }
         }
         res.status(200).send(authorisedDetails);
@@ -190,14 +215,13 @@ const update = async (req: Request, res: Response): Promise<void> => {
     }
 
     // Check the current user is logged in
-    if (currentUser.auth_token === null) {
+    if (currentUser.token === null) {
         res.status(403).send('Invalid access');
         return;
     }
 
     // Update user
     try{
-        Logger.debug(`id: ${id}, email: ${email}, firstname: ${firstName}, lastname: ${lastName}, password: ${password}`);
         const result = users.updateUser(id, email, firstName, lastName, password);
         res.status(200).send(result);
     } catch (err) {
@@ -206,7 +230,7 @@ const update = async (req: Request, res: Response): Promise<void> => {
     }
 }
 
-async function getUserByEmail(email: string): Promise<any> {
+async function getUserByEmail(email: string): Promise<User> {
     try {
         const result = await users.getUserByEmail(email);
         if (result.length > 0) {
@@ -217,7 +241,5 @@ async function getUserByEmail(email: string): Promise<any> {
         return null;
     }
 }
-
-
 
 export {register, login, logout, view, update}

@@ -1,9 +1,9 @@
 type User = {
-    id: number;
+    userId: number;
     email: string;
     firstName: string;
     lastName: string;
-    imageFileName: string;
+    imageFileName: string | null | undefined;
     password: string;
-    authToken: string;
+    token: string | null;
 }
