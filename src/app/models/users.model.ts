@@ -11,7 +11,7 @@ export async function insert(email: any, firstName: any, lastName: any, password
 }
 
 
-export async function getUser (email: string): Promise<any> {
+export async function getUserByEmail (email: string): Promise<any> {
     Logger.info(`Getting user with email: ${email}`);
     const conn = await getPool().getConnection();
     const query = 'select * from user where email = ?';
@@ -19,6 +19,16 @@ export async function getUser (email: string): Promise<any> {
     await conn.release();
     return rows;
 }
+
+export async function getUserById (id: number): Promise<any> {
+    Logger.info(`Getting user with email: ${id}`);
+    const conn = await getPool().getConnection();
+    const query = 'select * from user where id = ?';
+    const [ rows ] = await conn.query(query, [id]);
+    await conn.release();
+    return rows;
+}
+
 
 export async function authoriseUser (email: string) {
     Logger.info(`Add token for user: ${email}`);
@@ -34,6 +44,15 @@ export async function unauthoriseUser (email: string) {
     const conn = await getPool().getConnection();
     const query = 'update user set auth_token= ? where email = ?';
     const [ result ] = await conn.query(query, [null, email]);
+    await conn.release();
+    return result;
+}
+
+export async function updateUser (id: number, email: string, firstName: string, lastName: string, password: any) {
+    Logger.info(`Update user with email: ${id}`);
+    const conn = await getPool().getConnection();
+    const query = 'update user set (email, first_name, last_name, password) values (?,?,?) where id = ?';
+    const [ result ] = await conn.query(email, query, [firstName, lastName, password, id]);
     await conn.release();
     return result;
 }

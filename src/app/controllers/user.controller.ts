@@ -20,7 +20,7 @@ const register = async (req: Request, res: Response): Promise<void> => {
     const email = req.body.email;
     const password = await hash(req.body.password);
     try {
-        const result = await users.getUser(email);
+        const result = await users.getUserByEmail(email);
         if (result.length > 0) {
             res.status(403).send(`User with email ${email} already exists`);
             return;
@@ -45,7 +45,7 @@ const login = async (req: Request, res: Response): Promise<void> => {
     const password: string = req.body.password;
     let currentUser: any = null;
     try {
-        const result = await users.getUser(email);
+        const result = await users.getUserByEmail(email);
         if (result.length === 0) {
             res.status(403).send('User not found');
             return;
@@ -88,9 +88,11 @@ const logout = async (req: Request, res: Response): Promise<void> => {
 }
 
 const view = async (req: Request, res: Response): Promise<void> => {
+    const id = req.params.id;
+    Logger.info(`View user ${id}`);
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        const result = await users.getUserById(parseInt(id, 10));
+        res.status(200).send(result);
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";
@@ -99,13 +101,48 @@ const view = async (req: Request, res: Response): Promise<void> => {
 }
 
 const update = async (req: Request, res: Response): Promise<void> => {
+    Logger.info(`Update user: ${req.params.id}`);
+    const validation = await validate(schemas.user_register, req.body);
+    if (validation !== true) {
+        res.statusMessage = `Bad Request: ${validation.toString()}`;
+        res.status(400).send();
+        return;
+    }
+
+    const id = req.params.id;
+    const firstName = req.body.firstName;
+    const lastName = req.body.lastName;
+    const email = req.body.email;
+    const password = await hash(req.body.password);
+    const currentPassword = req.body.current_password;
+    let currentUser = null;
+
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        const result = await users.getUserById(parseInt(id, 10));
+        if (result.length === 0) {
+            res.status(403).send('User not found');
+            return;
+        } else {
+            currentUser = result[0];
+        }
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";
         res.status(500).send();
+        return;
+    }
+    const valid = await compare(password, currentUser.password);
+    if (!valid) {
+        res.status(403).send('Invalid login');
+        return;
+    }else {
+        try{
+            const result = users.updateUser(parseInt(id,10), email, firstName, lastName, currentPassword);
+            res.status(200).send(result);
+        } catch (err) {
+            Logger.error(err);
+            res.status(500).send(err);
+        }
     }
 }
 
