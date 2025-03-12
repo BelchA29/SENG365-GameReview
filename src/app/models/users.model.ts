@@ -40,11 +40,11 @@ export async function authoriseUser (email: string) {
     return result;
 }
 
-export async function unauthoriseUsers () {
-    Logger.info(`tokens all null`);
+export async function unauthoriseUser (token: string) {
+    Logger.info(`set token to null`);
     const conn = await getPool().getConnection();
-    const query = 'update user set auth_token= NULL ';
-    const [ result ] = await conn.query(query );
+    const query = 'update user set auth_token=? where auth_token=?';
+    const [ result ] = await conn.query(query, [null, token]);
     await conn.release();
     return result;
 }

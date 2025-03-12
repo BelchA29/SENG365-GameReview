@@ -60,8 +60,14 @@ const login = async (req: Request, res: Response): Promise<void> => {
 }
 
 const logout = async (req: Request, res: Response): Promise<void> => {
+    Logger.info("Logout current user")
+    let token = req.headers["x-authorization"]
+    if (typeof token !== "string"){
+        token = token[0]
+    }
     try {
-        users.unauthoriseUsers();
+        users.unauthoriseUser(token);
+        res.status(200).send();
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";
