@@ -21,7 +21,7 @@ export async function getUserByEmail (email: string): Promise<any> {
 }
 
 export async function getUserById (id: number): Promise<any> {
-    Logger.info(`Getting user with email: ${id}`);
+    Logger.info(`Getting user with Id: ${id}`);
     const conn = await getPool().getConnection();
     const query = 'select * from user where id = ?';
     const [ rows ] = await conn.query(query, [id]);
@@ -49,11 +49,11 @@ export async function unauthoriseUser (token: string) {
     return result;
 }
 
-export async function updateUser (id: number, email: string, firstName: string, lastName: string, password: any) {
+export async function updateUser (id: number, email: string, firstName: string, lastName: string, password: string) {
     Logger.info(`Update user with email: ${id}`);
     const conn = await getPool().getConnection();
-    const query = 'update user set (email, first_name, last_name, password) values (?,?,?) where id = ?';
-    const [ result ] = await conn.query(email, query, [firstName, lastName, password, id]);
+    const query = 'update user set email=?, first_name=?, last_name=?, password=? where id = ?';
+    const [ result ] = await conn.query(query, [email, firstName, lastName, password, id]);
     await conn.release();
     return result;
 }
