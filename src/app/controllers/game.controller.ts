@@ -1,11 +1,12 @@
 import {Request, Response} from "express";
 import Logger from "../../config/logger";
-
+import * as games from "../models/games.model"
 
 const getAllGames = async(req: Request, res: Response): Promise<void> => {
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        const result  = await games.getAllGames();
+        Logger.debug(result)
+        res.status(200).send(result);
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";
@@ -14,9 +15,11 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
 }
 
 const getGame = async(req: Request, res: Response): Promise<void> => {
+    const id:number = parseInt(req.params.startIndex, 10);
+    const count:number = parseInt(req.params.count, 10);
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        const result = await games.getGamesInRange(id, count);
+        res.status(200).send(result);
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";
