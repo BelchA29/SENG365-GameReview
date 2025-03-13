@@ -162,8 +162,8 @@ const update = async (req: Request, res: Response): Promise<void> => {
 
     // check if there is an email change that it is not already in use
     if ("email" in req.body) {
-        const taken = await users.getUserByEmail(req.body.email)
-        if (taken.length > 0){
+        const taken = await getUserByEmail(req.body.email)
+        if (taken !== null){
             res.status(403).send("Email already in use");
             return;
         }
@@ -238,8 +238,8 @@ async function getUserByEmail(email: string): Promise<User> {
         }
     } catch (err) {
         Logger.error(err);
-        return null;
     }
+    return null;
 }
 
 export {register, login, logout, view, update}
