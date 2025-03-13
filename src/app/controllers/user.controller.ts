@@ -251,7 +251,7 @@ function convertUserFormat(user: User): any{
         userId: user.id,
         firstName: user.first_name,
         lastName: user.last_name,
-        imageFileName: user.image_file_name,
+        imageFileName: user.image_filename,
         password: user.password,
         token:user.auth_token
     }

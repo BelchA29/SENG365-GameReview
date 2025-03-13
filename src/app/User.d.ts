@@ -18,7 +18,7 @@ type User = {
     /**
      * Location of how to access the users image
      */
-    image_file_name: string | null;
+    image_filename: string | null;
     /**
      * Hashed password entered by user when account is created
      */
