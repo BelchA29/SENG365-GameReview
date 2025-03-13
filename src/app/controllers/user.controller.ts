@@ -228,7 +228,7 @@ const update = async (req: Request, res: Response): Promise<void> => {
     }
 }
 
-async function getUser(id: string|number): Promise<User> {
+export async function getUser(id: string|number): Promise<User> {
     try {
         let result: User[];
         result = [];
