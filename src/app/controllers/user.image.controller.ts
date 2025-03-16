@@ -2,6 +2,8 @@ import {Request, Response} from "express";
 import Logger from "../../config/logger";
 import * as users from "../models/users.images.model"
 import {getUser} from "./user.controller";
+import fs from "fs";
+import path from "path";
 
 const getImage = async (req: Request, res: Response): Promise<void> => {
     Logger.info(`GET image from user: ${req.params.id}`)
@@ -46,16 +48,18 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
         res.status(401).send('Invalid Token');
         return;
     }
-    Logger.debug(req.body.filename)
-     const filename:any = null;
+    Logger.debug(req.headers)
+    Logger.debug(req.body.length)
     try {
-        users.updateUserImage(id, filename)
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        const filename = "user" + req.params.id+".jpg";
+        const filepath = path.join(__dirname, `storage/images/${filename}`);
+        fs.writeFileSync(filepath, req.body);
+        // users.updateUserImage(id, filename)
+        res.status(200).send("Image set");
     } catch (err) {
         Logger.error(err);
-        res.statusMessage = "Internal Server Error";
-        res.status(500).send();
+        res.status(500).send("Couldn't save file");
+        return;
     }
 }
 
