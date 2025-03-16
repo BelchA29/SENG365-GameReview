@@ -11,6 +11,49 @@ export async function insert(email: any, firstName: any, lastName: any, password
 }
 
 
-// const insert = async (email: string, firstName: string, lastName: string, password: string): Promise<any> => {
-//
-// }
+export async function getUserByEmail (email: string): Promise<User[]> {
+    Logger.info(`Getting user with email: ${email}`);
+    const conn = await getPool().getConnection();
+    const query = 'select * from user where email = ?';
+    const [ rows ] = await conn.query(query, [email]);
+    await conn.release();
+    return rows;
+}
+
+export async function getUserById (id: number): Promise<User[]> {
+    Logger.info(`Getting user with Id: ${id}`);
+    const conn = await getPool().getConnection();
+    const query = 'select * from user where id = ?';
+    const [ rows ] = await conn.query(query, [id]);
+    await conn.release();
+    return rows;
+}
+
+
+export async function authoriseUser (email: string) {
+    const token = Buffer.from(email).toString('base64');
+    Logger.info(`Add token for user: ${email}`);
+    const conn = await getPool().getConnection();
+    const query = 'update user set auth_token= ? where email = ?';
+    const [ result ] = await conn.query(query, [token, email]);
+    await conn.release();
+    return result;
+}
+
+export async function unauthoriseUser (token: string) {
+    Logger.info(`set token to null`);
+    const conn = await getPool().getConnection();
+    const query = 'update user set auth_token=? where auth_token=?';
+    const [ result ] = await conn.query(query, [null, token]);
+    await conn.release();
+    return result;
+}
+
+export async function updateUser (id: number, email: string, firstName: string, lastName: string, password: string) {
+    Logger.info(`Update user with email: ${id}`);
+    const conn = await getPool().getConnection();
+    const query = 'update user set email=?, first_name=?, last_name=?, password=? where id = ?';
+    const [ result ] = await conn.query(query, [email, firstName, lastName, password, id]);
+    await conn.release();
+    return result;
+}
