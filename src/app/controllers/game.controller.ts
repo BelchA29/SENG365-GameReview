@@ -6,7 +6,7 @@ import * as users from "../models/users.model"
 const getAllGames = async(req: Request, res: Response): Promise<void> => {
     try {
         const result  = await games.getAllGames();
-        const gameList = [];
+        let gameList = [];
         for (const game of result) {
             let creator: User  = null;
             try {
@@ -61,6 +61,11 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
             gameList.push(structure);
         }
         gameList.sort((a, b) => a.creationDate.getTime() - b.creationDate.getTime());
+        if (req.query.hasOwnProperty("count")) {
+            const startIndex = Number(req.query.startIndex);
+            const count = Number(req.query.count);
+            gameList = gameList.slice(startIndex, startIndex+count);
+        }
         res.status(200).send({games: gameList, count: result.length});
     } catch (err) {
         Logger.error(err);
