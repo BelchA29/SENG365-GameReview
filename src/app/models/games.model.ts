@@ -18,3 +18,21 @@ export async function getAllGames():Promise<Game[]> {
     await conn.release();
     return result;
 }
+
+export async function getGamePlatforms(id:number):Promise<any[]> {
+    Logger.info(`Getting game platforms fro ${id} from database`);
+    const conn = await getPool().getConnection();
+    const query = "SELECT platform_id FROM game_platforms WHERE game_id = ?";
+    const [ result ] = await conn.query(query, [id]);
+    await conn.release();
+    return result;
+}
+
+export async function getAverageRating(id:number):Promise<any[]> {
+    Logger.info(`Getting average reviews from database`);
+    const conn = await getPool().getConnection();
+    const query = "SELECT rating FROM game_review WHERE game_id = ?";
+    const [result] = await conn.query(query, [id]);
+    await conn.release();
+    return result;
+}
