@@ -2,7 +2,7 @@ import {Request, Response} from "express";
 import Logger from "../../config/logger";
 import * as users from "../models/users.images.model"
 import {getUser} from "./user.controller";
-import fs from "fs";
+import fs from "mz/fs";
 import path from "path";
 
 const getImage = async (req: Request, res: Response): Promise<void> => {
