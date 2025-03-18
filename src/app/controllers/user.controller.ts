@@ -84,7 +84,8 @@ const login = async (req: Request, res: Response): Promise<void> => {
         res.status(500).send();
     }
     const newUser: User = await getUser(currentUser.email);
-    res.status(200).send(convertUserFormat(newUser));
+    const result = {"userId": newUser.id, "token": newUser.auth_token};
+    res.status(200).send(result);
 }
 
 const logout = async (req: Request, res: Response): Promise<void> => {
@@ -148,9 +149,15 @@ const view = async (req: Request, res: Response): Promise<void> => {
 
 const update = async (req: Request, res: Response): Promise<void> => {
     Logger.info(`Update user: ${req.params.id}`);
-    if ("password" in req.body && !("currentPassword" in req.body)) {
-        res.status(400).send("Invalid entry");
+    if ("password" in req.body && !("currentPassword" in req.body) || (!("password" in req.body) && "currentPassword" in req.body)) {
+        res.status(400).send("Invalid entries");
         return;
+    }
+    if ("password" in req.body && "currentPassword" in req.body) {
+        if (req.body.password.length < 6 || req.body.currentPassword.length > 6) {
+            res.status(401).send('Invalid password length');
+            return;
+        }
     }
 
     // Match the request body to the update user schema
@@ -196,6 +203,10 @@ const update = async (req: Request, res: Response): Promise<void> => {
     const firstName = req.body.firstName ?? currentUser.first_name;
     const lastName = req.body.lastName ?? currentUser.last_name;
     const email = req.body.email ?? currentUser.email;
+    if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)){
+        res.status(400).send("Invalid email");
+        return;
+    }
     const currentPassword = req.body.currentPassword ?? currentUser.password;
 
     // check if the password is to be changed that the old password has been given and the new password is different
