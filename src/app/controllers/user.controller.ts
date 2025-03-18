@@ -154,7 +154,7 @@ const update = async (req: Request, res: Response): Promise<void> => {
         return;
     }
     if ("password" in req.body && "currentPassword" in req.body) {
-        if (req.body.password.length < 6 || req.body.currentPassword.length > 6) {
+        if (req.body.password.length < 6 || req.body.currentPassword.length < 6) {
             res.status(401).send('Invalid password length');
             return;
         }
@@ -263,16 +263,5 @@ async function getUser(id: string|number): Promise<User> {
         Logger.error(err);
     }
     return null;
-}
-
-function convertUserFormat(user: User): any{
-    return {
-        userId: user.id,
-        firstName: user.first_name,
-        lastName: user.last_name,
-        imageFileName: user.image_file_name,
-        password: user.password,
-        token:user.auth_token
-    }
 }
 export {register, login, logout, view, update}
