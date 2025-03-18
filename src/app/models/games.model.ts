@@ -61,3 +61,19 @@ export async function getPlatforms(ids: number[]):Promise<any[]> {
     await conn.release();
     return result;
 }
+
+export async function getOwnedGames(id:number):Promise<any[]> {
+    const conn = await getPool().getConnection();
+    const query = "SELECT * FROM owned WHERE user_id = ?";
+    const [ result ] = await conn.query(query, [id]);
+    await conn.release();
+    return result;
+}
+
+export async function getWishlistGames(id:number):Promise<any[]> {
+    const conn = await getPool().getConnection();
+    const query = "SELECT * FROM wishlist WHERE id = ?";
+    const [ result ] = await conn.query(query, [id]);
+    await conn.release();
+    return result;
+}

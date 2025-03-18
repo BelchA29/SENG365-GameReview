@@ -1,113 +1,11 @@
 import {Request, Response} from "express";
 import Logger from "../../config/logger";
 import * as games from "../models/games.model"
-import * as users from "../models/users.model"
-import {start} from "node:repl";
+import * as users from "../models/users.model";
 
 const getAllGames = async(req: Request, res: Response): Promise<void> => {
     try {
-        let result: Game[] = [];
-        let queryLengthCheck = 0;
-        if (req.query.hasOwnProperty("startIndex")) {
-            queryLengthCheck = 2;
-        }
-        if (req.query.hasOwnProperty("sortBy")) {
-            queryLengthCheck += 1;
-        }
-        if (req.query.hasOwnProperty("reviewerId")) {
-            const reviewId = req.query.reviewerId;
-            let reviewIdList: number[];
-            if (typeof reviewId === "string") {
-                reviewIdList = [Number(reviewId)];
-            } else if (Array.isArray(reviewId)) {
-                reviewIdList =  reviewId.map((id) => Number(id));
-            } else {
-                res.status(401).send("Invalid input");
-                return;
-            }
-            if (reviewIdList.some(isNaN)) {
-                res.status(400).send("Invalid input");
-                return;
-            }
-            const reviews = await games.getReviewByReviewer(reviewIdList);
-            if (reviews.length === 0) {
-                res.status(400).send("No reviews with id");
-                return;
-            }
-            for (const review of reviews) {
-                const game = await games.getGameById(review.game_id);
-                if (!(result.some((gameId) => gameId.id === game[0].id))) {
-                    result.push(game[0]);
-                }
-            }
-        } else if (req.query.hasOwnProperty("platformIds")) {
-            const platformId = req.query.platformIds;
-            let platformIdList: number[];
-            if (typeof platformId === "string") {
-                platformIdList = [Number(platformId)];
-            } else if (Array.isArray(platformId)) {
-                platformIdList =  platformId.map((id) => Number(id));
-            } else {
-                res.status(401).send("Invalid input");
-                return;
-            }
-            if (platformIdList.some(isNaN)) {
-                res.status(400).send("Invalid input");
-                return;
-            }
-            const platforms = await games.getPlatforms(platformIdList);
-            if (platforms.length === 0) {
-                res.status(400).send("No platforms with id");
-                return;
-            }
-            for (const platform of platforms) {
-                const game = await games.getGameById(platform.game_id);
-                if (!(result.some((gameId) => gameId.id === game[0].id))) {
-                    result.push(game[0]);
-                }
-            }
-        } else if (Object.keys(req.query).length > queryLengthCheck) {
-            let specification:string = ""
-            if (req.query.hasOwnProperty("q")) {
-                const q = req.query.q;
-                specification += `LOWER(title) LIKE LOWER('%${q}%') OR LOWER(description) LIKE LOWER('%${q}%')`;
-            }
-            if (req.query.hasOwnProperty("price")) {
-                const price = Number(req.query.price);
-                if (price < 0){
-                    res.status(400).send("Invalid price");
-                    return;
-                }
-                specification += `price < ${price}`;
-            }
-            if (req.query.hasOwnProperty("genreIds")) {
-                const genreIds = req.query.genreIds;
-                let genreIdList: number[];
-                if (typeof genreIds === "string") {
-                    genreIdList = [Number(genreIds)];
-                } else if (Array.isArray(genreIds)) {
-                    genreIdList =  genreIds.map((id) => Number(id));
-                } else {
-                    res.status(401).send("Invalid input");
-                    return;
-                }
-                if (genreIdList.some(isNaN)) {
-                    res.status(400).send("Invalid input");
-                    return;
-                }
-                specification += `genre_id IN (${genreIdList})`;
-            } if (req.query.hasOwnProperty("creatorId")) {
-                const creatorId = Number(req.query.creatorId);
-                if(isNaN(creatorId)){
-                    res.status(400).send("Invalid creator");
-                    return;
-                }
-                specification += `creator_id = ${creatorId}`;
-            }
-            result = await games.getGamesInParameters(specification);
-        } else {
-            result  = await games.getAllGames();
-        }
+        const result: Game[] = await games.getAllGames();
         let gameList = [];
         for (const game of result) {
             let creator: User  = null;
@@ -163,6 +61,60 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
             };
             gameList.push(structure);
         }
+        if (req.query.hasOwnProperty("q")) {
+            const searchString = String(req.query.q);
+            gameList = gameList.filter(item =>
+            item.title.toLowerCase().includes(searchString.toLowerCase()) ||
+            item.description.toLowerCase().includes(searchString.toLowerCase()))
+        }
+        if (req.query.hasOwnProperty("price")) {
+            const maxPrice = Number(req.query.price);
+            if (isNaN(maxPrice) || maxPrice < 0) {
+                res.status(400).send("Invalid price entered");
+                return;
+            }
+            gameList = gameList.filter(item => item.price < maxPrice)
+        }
+        if (req.query.hasOwnProperty("reviewerId")) {
+            const reviewerId = req.query.reviewerId;
+            const reviewerList = convertQueryToNumberList(reviewerId)
+            if (reviewerList === null) {
+                res.status(400).send("invalid reviewerId value");
+                return;
+            }
+            const reviews = await games.getReviewByReviewer(reviewerList);
+            if (reviews.length === 0) {
+                res.status(400).send("No reviews with id");
+                return;
+            }
+            const gamesWithReviews: Game[] = [];
+            for (const review of reviews) {
+                const game = await games.getGameById(review.game_id);
+                if (!(gamesWithReviews.some((gameId) => gameId.id === game[0].id))) {
+                    gamesWithReviews.push(game[0]);
+                }
+            }
+            gameList = gameList.filter((game1) => gamesWithReviews.some((game2) => game1.gameId === game2.id));
+        }
+        if (req.query.hasOwnProperty("genreIds")) {
+            const genreId = req.query.genre_ids;
+            const genreList = convertQueryToNumberList(genreId);
+            if (genreList === null) {
+                res.status(400).send("invalid genreId value");
+                return;
+            }
+            gameList = gameList.filter((game1) => game1.genreId in genreList);
+        }
+        if (req.query.hasOwnProperty("platformIds")) {
+            const platformId = req.query.platformIds;
+            const platformList = convertQueryToNumberList(platformId);
+            if (platformList === null) {
+                res.status(400).send("invalid platform value");
+                return;
+            }
+            gameList = gameList.filter((game1) => platformList.some(value => value in game1.platformIds));
+        }
+
         if (req.query.hasOwnProperty("sortBy")) {
             const sortBy = req.query.sortBy;
             if (sortBy === "PRICE_ASC") {
@@ -274,6 +226,21 @@ function convertToGame(body: Game) {
         "genreId":body.genre_id,
         "price": body.price
     }
+}
+
+function convertQueryToNumberList(requestList:any) {
+    let idList: number[] = [];
+    if (typeof requestList === "string") {
+        idList = [Number(requestList)]
+    } else if (Array.isArray(requestList)) {
+        idList = requestList.map((id)=> Number(id));
+    } else {
+        return null;
+    }
+    if (idList.some(isNaN)) {
+        return null;
+    }
+    return idList;
 }
 
 export {getAllGames, getGame, addGame, editGame, deleteGame, getGenres, getPlatforms};

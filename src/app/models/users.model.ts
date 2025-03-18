@@ -29,6 +29,14 @@ export async function getUserById (id: number): Promise<User[]> {
     return rows;
 }
 
+export async function getUsersByToken (token: string): Promise<User[]> {
+    Logger.info(`Getting users by token : ${token}`);
+    const conn = await getPool().getConnection();
+    const query = 'select * from user where auth_token = ?';
+    const [ rows ] = await conn.query(query, [token]);
+    await conn.release();
+    return rows;
+}
 
 export async function authoriseUser (email: string) {
     const token = Buffer.from(email).toString('base64');
