@@ -20,13 +20,21 @@ const register = async (req: Request, res: Response): Promise<void> => {
     // check the email is not already in use by another user
     const currentUser = await getUser(req.body.email) || null;
     if (currentUser !== null) {
-        res.status(400).send(`User already exists ${currentUser}`);
+        res.status(403).send(`User already exists ${currentUser}`);
     }
 
     // assign the request fields to constants
     const firstName: string = req.body.firstName;
     const lastName: string = req.body.lastName;
     const email: string = req.body.email;
+    if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)){
+        res.status(400).send("Invalid email");
+        return;
+    }
+    if (req.body.password.length < 6) {
+        res.status(400).send("Password must be at least 6 characters");
+        return;
+    }
     const password = await hash(req.body.password);
 
     // register the user (add them to the database)
