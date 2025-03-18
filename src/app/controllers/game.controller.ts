@@ -73,7 +73,7 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
                 res.status(400).send("Invalid price entered");
                 return;
             }
-            gameList = gameList.filter(item => item.price < maxPrice)
+            gameList = gameList.filter(item => item.price <= maxPrice)
         }
         if (req.query.hasOwnProperty("reviewerId")) {
             const reviewerId = req.query.reviewerId;
