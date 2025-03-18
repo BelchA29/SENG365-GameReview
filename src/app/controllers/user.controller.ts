@@ -20,13 +20,21 @@ const register = async (req: Request, res: Response): Promise<void> => {
     // check the email is not already in use by another user
     const currentUser = await getUser(req.body.email) || null;
     if (currentUser !== null) {
-        res.status(400).send(`User already exists ${currentUser}`);
+        res.status(403).send(`User already exists ${currentUser}`);
     }
 
     // assign the request fields to constants
     const firstName: string = req.body.firstName;
     const lastName: string = req.body.lastName;
     const email: string = req.body.email;
+    if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)){
+        res.status(400).send("Invalid email");
+        return;
+    }
+    if (req.body.password.length < 6) {
+        res.status(400).send("Password must be at least 6 characters");
+        return;
+    }
     const password = await hash(req.body.password);
 
     // register the user (add them to the database)
@@ -76,7 +84,8 @@ const login = async (req: Request, res: Response): Promise<void> => {
         res.status(500).send();
     }
     const newUser: User = await getUser(currentUser.email);
-    res.status(200).send(convertUserFormat(newUser));
+    const result = {"userId": newUser.id, "token": newUser.auth_token};
+    res.status(200).send(result);
 }
 
 const logout = async (req: Request, res: Response): Promise<void> => {
@@ -140,9 +149,15 @@ const view = async (req: Request, res: Response): Promise<void> => {
 
 const update = async (req: Request, res: Response): Promise<void> => {
     Logger.info(`Update user: ${req.params.id}`);
-    if ("password" in req.body && !("currentPassword" in req.body)) {
-        res.status(400).send("Invalid entry");
+    if ("password" in req.body && !("currentPassword" in req.body) || (!("password" in req.body) && "currentPassword" in req.body)) {
+        res.status(400).send("Invalid entries");
         return;
+    }
+    if ("password" in req.body && "currentPassword" in req.body) {
+        if (req.body.password.length < 6 || req.body.currentPassword.length < 6) {
+            res.status(401).send('Invalid password length');
+            return;
+        }
     }
 
     // Match the request body to the update user schema
@@ -188,6 +203,10 @@ const update = async (req: Request, res: Response): Promise<void> => {
     const firstName = req.body.firstName ?? currentUser.first_name;
     const lastName = req.body.lastName ?? currentUser.last_name;
     const email = req.body.email ?? currentUser.email;
+    if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)){
+        res.status(400).send("Invalid email");
+        return;
+    }
     const currentPassword = req.body.currentPassword ?? currentUser.password;
 
     // check if the password is to be changed that the old password has been given and the new password is different
@@ -244,16 +263,5 @@ export async function getUser(id: string|number): Promise<User> {
         Logger.error(err);
     }
     return null;
-}
-
-function convertUserFormat(user: User): any{
-    return {
-        userId: user.id,
-        firstName: user.first_name,
-        lastName: user.last_name,
-        imageFileName: user.image_filename,
-        password: user.password,
-        token:user.auth_token
-    }
 }
 export {register, login, logout, view, update}
