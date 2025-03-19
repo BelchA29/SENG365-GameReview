@@ -11,7 +11,7 @@ const getImage = async (req: Request, res: Response): Promise<void> => {
     let filename = null;
     try {
         const result = await users.getUsersImage(id)
-        if (result[0][0].filename !== null) {
+        if (result[0][0].image_filename !== null) {
             filename = `${result[0][0].image_filename}`;
         } else {
             res.status(404).send('User image not found');
