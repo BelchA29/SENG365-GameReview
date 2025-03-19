@@ -4,7 +4,14 @@ import {getPool} from "../../config/db";
 export async function getAllGames():Promise<Game[]> {
     Logger.info("Getting all games");
     const conn = await getPool().getConnection();
-    const query = "SELECT game.id as gameId, title, genre_id as genreId, creation_date as creationDate, creator_id as creatorId, price, first_name as creatorFirstName, last_name as creatorLastName,  COALESCE(ROUND(AVG(rating)), 0) as rating, GROUP_CONCAT(DISTINCT platform_id) as platformIds FROM game LEFT JOIN game_platforms on game.id = game_platforms.game_id LEFT JOIN game_review on game.id = game_review.game_id LEFT JOIN user on game.creator_id = user.id GROUP BY game.id ORDER BY creation_date ASC" ;
+    const query = "SELECT game.id as gameId, title, genre_id as genreId, " +
+        "creation_date as creationDate, creator_id as creatorId, price, first_name as creatorFirstName, " +
+        "last_name as creatorLastName,  COALESCE(ROUND(AVG(rating)), 0) as rating, " +
+        "GROUP_CONCAT(DISTINCT platform_id) as platformIds FROM game " +
+        "LEFT JOIN game_platforms on game.id = game_platforms.game_id " +
+        "LEFT JOIN game_review on game.id = game_review.game_id " +
+        "LEFT JOIN user on game.creator_id = user.id " +
+        "GROUP BY game.id ORDER BY creation_date ASC" ;
     const [ result ] = await conn.query(query);
     await conn.release();
     return result;
@@ -60,6 +67,38 @@ export async function getPlatform(id:number){
     const conn = await getPool().getConnection();
     const query = "SELECT * FROM platform WHERE id = ?";
     const [ result ] = await conn.query(query, [id]);
+    await conn.release();
+    return result;
+}
+
+export async function getGenre(id:number){
+    const conn = await getPool().getConnection();
+    const query = "SELECT * FROM genre WHERE id = ?";
+    const [ result ] = await conn.query(query, [id]);
+    await conn.release();
+    return result;
+}
+
+export async function getGameByTitle(title:string):Promise<Game[]> {
+    const conn = await getPool().getConnection();
+    const query = "SELECT * FROM game WHERE title = ?";
+    const [ result ] = await conn.query(query, [title]);
+    await conn.release();
+    return result;
+}
+
+export async function insertGame(title:string, description:string, creatorId:number, genreId:number, price:number) {
+    const conn = await getPool().getConnection();
+    const query = "INSERT INTO game (title, description, creation_date, creator_id, genre_id, price) VALUES (?,?,NOW(),?,?,?)";
+    const [ result ] = await conn.query(query, [ title, description, creatorId, genreId, price ]);
+    await conn.release();
+    return result;
+}
+
+export async function insertGamePlatform(gameId:number, platformId:number) {
+    const conn = await getPool().getConnection();
+    const query = "INSERT INTO game_platforms (game_id, platform_id) VALUES (?,?)";
+    const [ result ] = await conn.query(query, [gameId, platformId]);
     await conn.release();
     return result;
 }

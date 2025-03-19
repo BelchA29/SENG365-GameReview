@@ -2,6 +2,9 @@ import {Request, Response} from "express";
 import Logger from "../../config/logger";
 import * as games from "../models/games.model"
 import * as users from "../models/users.model";
+import {validate} from "../services/validator";
+import * as schemas from "../resources/schemas.json";
+import {error} from "winston";
 
 const getAllGames = async(req: Request, res: Response): Promise<void> => {
         let specs: string = "";
@@ -204,14 +207,110 @@ const getGame = async(req: Request, res: Response): Promise<void> => {
 }
 
 const addGame = async(req: Request, res: Response): Promise<void> => {
+    Logger.info("Adding game");
+    let token = req.headers['x-authorization'] || null;
+    if (token === null) {
+        res.status(401).send("Unauthorized");
+        return;
+    }
+    if (typeof token !== "string") {
+        token = token[0];
+    }
+    let userId: number;
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        const user = await users.getUsersByToken(token);
+        if (user.length === 0) {
+            res.status(401).send('Unauthorized');
+            return;
+        }
+        userId = user[0].id;
     } catch (err) {
         Logger.error(err);
-        res.statusMessage = "Internal Server Error";
         res.status(500).send();
+        return;
     }
+    // validate the fields in the request body are suitable for adding a game
+    const validation = await validate(schemas.game_post, req.body);
+    if (validation !== true) {
+        res.status(400).send(`Bad Request: ${validation.toString()}`);
+        return;
+    }
+    const { title, description, genreId, platformIds, price } = req.body;
+
+    if (title.length > 255) {
+        res.status(400).send("Title too long");
+        return;
+    }
+    if (description.length > 1024) {
+        res.status(400).send("Description is too long");
+        return;
+    }
+    if (isNaN(Number(price))) {
+        res.status(400).send("Price is not a number");
+    }
+
+    try {
+        const gameWithTitle = await games.getGameByTitle(title);
+        if (gameWithTitle.length > 0) {
+            res.status(403).send("Game with title exists");
+            return;
+        }
+    } catch (err) {
+        Logger.error(err);
+        res.status(500).send();
+        return ;
+    }
+    try {
+        const gameGenre = await games.getGenre(genreId)
+        if (gameGenre.length === 0) {
+            res.status(400).send("Genre doesn't exist");
+            return;
+        }
+    } catch (err) {
+        Logger.error(err);
+        res.status(500);
+        return;
+    }
+    if (!Array.isArray(platformIds) || platformIds.length === 0) {
+        res.status(400).send("At least one platform needed");
+        return;
+    }
+    for (const platformId of platformIds) {
+        try {
+            const platform = await games.getPlatform(platformId);
+            if (platform.length === 0) {
+                res.status(400).send("Platform id doesn't exist");
+                return;
+            }
+        } catch (err) {
+            Logger.error(err)
+            res.status(500).send()
+            return;
+        }
+    }
+    let gameId;
+    try {
+        const result = await games.insertGame(title, description, userId, genreId, price);
+        gameId = result.insertId;
+    } catch (err) {
+        Logger.error(err)
+        res.status(500).send();
+        return;
+    }
+    if (gameId === undefined) {
+        res.status(500).send("Game not created");
+        return;
+    }
+    for (const platform of platformIds) {
+        try {
+            const addedGamePlatform = await games.insertGamePlatform(gameId, platform);
+        } catch (err) {
+            Logger.error(err)
+            res.status(500).send();
+            return;
+        }
+    }
+    res.status(201).send({"gameId":gameId});
 }
 
 
