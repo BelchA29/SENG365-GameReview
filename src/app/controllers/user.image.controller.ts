@@ -42,20 +42,22 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
         res.status(404).send("Unknown Id")
         return ;
     }
+
     // check authorisation
     const token = req.headers["x-authorization"] || null
     if (token === null || token!== user.auth_token) {
         res.status(401).send('Invalid Token');
         return;
     }
-    Logger.debug(req.headers)
+    const imageType = req.headers["content-type"];
+    Logger.debug(imageType);
     Logger.debug(req.body.length)
     try {
         const filename = "user" + req.params.id+".jpg";
-        const filepath = path.join(__dirname, `storage/images/${filename}`);
+        const filepath = path.join(__dirname, `../../../storage/images/`, filename);
         fs.writeFileSync(filepath, req.body);
-        // users.updateUserImage(id, filename)
-        res.status(200).send("Image set");
+        users.updateUserImage(id, filename)
+        res.status(201).send("Image set");
     } catch (err) {
         Logger.error(err);
         res.status(500).send("Couldn't save file");
