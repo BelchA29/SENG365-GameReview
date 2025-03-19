@@ -8,14 +8,13 @@ import path from "path";
 const getImage = async (req: Request, res: Response): Promise<void> => {
     Logger.info(`GET image from user: ${req.params.id}`)
     const id: number = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+        res.status(400).send("invalid id");
+    }
     let filename = null;
     try {
         const result = await users.getUsersImage(id)
-        if (result[0][0].image_filename !== null) {
-            filename = `${result[0][0].image_filename}`;
-        } else {
-            res.status(404).send('User image not found');
-        }
+        filename = `${result[0][0].image_filename}`;
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";
