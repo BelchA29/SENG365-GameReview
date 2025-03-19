@@ -1,10 +1,12 @@
 type Game = {
-    id: number,
+    gameId: number,
     title: string,
-    description: string,
-    creation_date: Date,
-    image_filename:string,
-    creator_id:number,
-    genre_id:number,
+    genreId: number,
+    creatorId: number,
+    creatorFirstName: string,
+    creatorLastName: string,
     price:number,
+    rating:number,
+    platformIds: number[],
+    creationDate: Date,
 }
