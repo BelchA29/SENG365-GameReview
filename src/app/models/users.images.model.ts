@@ -13,7 +13,7 @@ export async function getUsersImage(id: number):Promise<any> {
 export async function updateUserImage (id: number, filename: string): Promise<any> {
     Logger.info(`Update image for user ${id} to ${filename}`);
     const connection = await getPool().getConnection();
-    const query = 'update image_filename=? from user where id = ?';
+    const query = 'update user set image_filename=? where id = ?';
     const result = await connection.query(query, [filename, id]);
     await connection.release();
     return result;
