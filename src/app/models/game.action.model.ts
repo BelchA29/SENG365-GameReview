@@ -9,3 +9,12 @@ export async function addToWishlist(gameId:number, userId:number) {
     await conn.release();
     return result;
 }
+
+export async function removeFromWishlist(gameId:number, userId:number) {
+    Logger.info("Removed from Wishlist");
+    const conn = await getPool().getConnection();
+    const query = "DELETE FROM wishlist WHERE game_id=? AND user_id=?";
+    const [ result ] = await conn.query(query, [gameId, userId]);
+    await conn.release();
+    return result;
+}

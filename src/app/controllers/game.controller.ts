@@ -4,6 +4,7 @@ import * as games from "../models/games.model"
 import * as users from "../models/users.model";
 import {validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
+import {getWishlistGamesByUserId} from "../models/games.model";
 
 const getAllGames = async(req: Request, res: Response): Promise<void> => {
         let specs: string = "";
@@ -118,7 +119,7 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
                     specs += " AND "
                 }
                 const currentUser = await users.getUsersByToken(token)
-                gameList = await games.getWishistGamesByUserId(currentUser[0].id, specs)
+                gameList = await games.getWishlistGamesByUserId(currentUser[0].id, specs)
             } catch (err) {
                 res.status(500).send();
                 return;

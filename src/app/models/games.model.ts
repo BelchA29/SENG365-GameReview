@@ -44,13 +44,13 @@ export async function getGamesInParameters (specification:string): Promise<Game[
     return result;
 }
 
-export async function getWishistGamesByUserId(id:number, specification: string):Promise<Game[]> {
+export async function getWishlistGamesByUserId(id:number, specification: string):Promise<Game[]> {
     const conn = await getPool().getConnection();
     const query = "SELECT game.id as gameId, title, genre_id as genreId, creation_date as creationDate, " +
         "creator_id as creatorId, price, first_name as creatorFirstName, last_name as creatorLastName,  " +
         "COALESCE(AVG(rating), 0) as rating, GROUP_CONCAT(DISTINCT platform_id) as platformIds FROM game " +
         "LEFT JOIN game_platforms on game.id = game_platforms.game_id LEFT JOIN game_review on game.id = game_review.game_id " +
-        "LEFT JOIN user on game.creator_id = user.id JOIN on wishlist game.id = wishlist.game_id " +
+        "LEFT JOIN user on game.creator_id = user.id JOIN wishlist on game.id = wishlist.game_id " +
         "WHERE "+specification +"wishlist.user_id = ? GROUP BY game.id ORDER BY creation_date ASC ";
     const [ result ] = await conn.query(query, [id]);
     await conn.release();
