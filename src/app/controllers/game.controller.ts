@@ -243,7 +243,7 @@ const addGame = async(req: Request, res: Response): Promise<void> => {
     }
     // validate the fields in the request body are suitable for adding a game
     const validation = await validate(schemas.game_post, req.body);
-    if (validation !== true) {
+    if (!validation) {
         res.status(400).send(`Bad Request: ${validation.toString()}`);
         return;
     }
