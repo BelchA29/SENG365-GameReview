@@ -4,16 +4,12 @@ import * as games from "../models/games.model"
 import * as users from "../models/users.model";
 import {validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
-import {error} from "winston";
-import {getOwnedGamesByUserId, getWishistGamesByUserId, getWishlistedGamesByGameId} from "../models/games.model";
 
 const getAllGames = async(req: Request, res: Response): Promise<void> => {
         let specs: string = "";
         if (req.query.hasOwnProperty("q")) {
             const searchString = String(req.query.q);
             specs = `(title LIKE '%${searchString}%' OR description LIKE '%${searchString}%')`;
-            // gameList = gameList.filter(item =>
-            // item.title.toLowerCase().includes(searchString.toLowerCase()))
         }
         if (req.query.hasOwnProperty("price")) {
             const maxPrice = Number(req.query.price);
@@ -25,7 +21,6 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
                 specs += " AND "
             }
             specs += `price <= ${maxPrice}`
-            // gameList = gameList.filter(item => item.price <= maxPrice)
         }
         if (req.query.hasOwnProperty("reviewerId")) {
             const reviewerId = req.query.reviewerId;
@@ -59,7 +54,7 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
                 return;
             }
             for (const platfom of platformList) {
-                const validPlatform = await games.getPlatform(platfom);
+                const validPlatform = await games.getPlatformById(platfom);
                 if (validPlatform === null || validPlatform.length === 0) {
                     res.status(400).send("invalid platformId");
                     return;
@@ -278,7 +273,7 @@ const addGame = async(req: Request, res: Response): Promise<void> => {
         return ;
     }
     try {
-        const gameGenre = await games.getGenre(genreId)
+        const gameGenre = await games.getGenreById(genreId)
         if (gameGenre.length === 0) {
             res.status(400).send("Genre doesn't exist");
             return;
@@ -294,7 +289,7 @@ const addGame = async(req: Request, res: Response): Promise<void> => {
     }
     for (const platformId of platformIds) {
         try {
-            const platform = await games.getPlatform(platformId);
+            const platform = await games.getPlatformById(platformId);
             if (platform.length === 0) {
                 res.status(400).send("Platform id doesn't exist");
                 return;
@@ -320,7 +315,7 @@ const addGame = async(req: Request, res: Response): Promise<void> => {
     }
     for (const platform of platformIds) {
         try {
-            const addedGamePlatform = await games.insertGamePlatform(gameId, platform);
+            await games.insertGamePlatform(gameId, platform);
         } catch (err) {
             Logger.error(err)
             res.status(500).send();
@@ -356,23 +351,21 @@ const deleteGame = async(req: Request, res: Response): Promise<void> => {
 
 const getGenres = async(req: Request, res: Response): Promise<void> => {
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        const gameGenres = await games.getGenres()
+        res.status(200).send(gameGenres);
     } catch (err) {
         Logger.error(err);
-        res.statusMessage = "Internal Server Error";
-        res.status(500).send();
+        res.status(500);
     }
 }
 
 const getPlatforms = async(req: Request, res: Response): Promise<void> => {
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        const gamePlatforms = await games.getPlatforms()
+        res.status(200).send(gamePlatforms);
     } catch (err) {
         Logger.error(err);
-        res.statusMessage = "Internal Server Error";
-        res.status(500).send();
+        res.status(500);
     }
 }
 

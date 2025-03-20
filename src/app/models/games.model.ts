@@ -86,7 +86,7 @@ export async function getWishlistedGamesByGameId(id:number):Promise<Game[]> {
     return result;
 }
 
-export async function getPlatform(id:number){
+export async function getPlatformById(id:number){
     const conn = await getPool().getConnection();
     const query = "SELECT * FROM platform WHERE id = ?";
     const [ result ] = await conn.query(query, [id]);
@@ -94,13 +94,32 @@ export async function getPlatform(id:number){
     return result;
 }
 
-export async function getGenre(id:number){
+export async function getPlatforms() {
+    Logger.info("Get Platforms");
     const conn = await getPool().getConnection();
-    const query = "SELECT * FROM genre WHERE id = ?";
+    const query = "SELECT id as platformId, name FROM platform";
+    const [result] = await conn.query(query);
+    await conn.release();
+    return result;
+}
+
+export async function getGenreById(id:number){
+    const conn = await getPool().getConnection();
+    const query = "SELECT id as genreId, name FROM genre WHERE id = ?";
     const [ result ] = await conn.query(query, [id]);
     await conn.release();
     return result;
 }
+
+export async function getGenres() {
+    Logger.info("Get Genres");
+    const conn = await getPool().getConnection();
+    const query = "SELECT id as genreId, name FROM genre";
+    const [result] = await conn.query(query);
+    await conn.release();
+    return result;
+}
+
 
 export async function getGameByTitle(title:string):Promise<Game[]> {
     const conn = await getPool().getConnection();
