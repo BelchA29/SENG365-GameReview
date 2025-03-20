@@ -9,3 +9,12 @@ export async function getImage(id:number) {
     await conn.release();
     return result;
 }
+
+export async function setImage(gameId:number, filename:string) {
+    Logger.info("Set game image");
+    const conn = await getPool().getConnection();
+    const query = "UPDATE game SET image_filename=? WHERE id = ?";
+    const [ result ] = await conn.query(query, [filename, gameId]);
+    await conn.release();
+    return result;
+}

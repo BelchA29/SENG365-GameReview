@@ -72,8 +72,6 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
             res.status(201).send('Image added');
         } else {
             const oldImageName = user.image_filename
-            Logger.debug(oldImageName)
-            Logger.debug(filename)
             const oldFilepath = path.join(__dirname, `../../../storage/images/`, oldImageName);
             await fs.unlinkSync(oldFilepath);
             res.status(200).send("Image updated");
