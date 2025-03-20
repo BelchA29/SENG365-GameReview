@@ -27,3 +27,12 @@ export async function addToOwned(gameId:number, userId:number) {
     await conn.release();
     return result;
 }
+
+export async function removeFromOwned(gameId:number, userId:number) {
+    Logger.info("Removed from Owned");
+    const conn = await getPool().getConnection();
+    const query = "DELETE from owned where game_id=? AND user_id=?";
+    const [ result ] = await conn.query(query, [gameId, userId]);
+    await conn.release();
+    return result;
+}
