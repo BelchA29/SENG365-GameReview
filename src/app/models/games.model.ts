@@ -58,6 +58,7 @@ export async function getWishistGamesByUserId(id:number, specification: string):
 }
 
 export async function getOwnedGamesByUserId(id:number, specification:string):Promise<Game[]> {
+    Logger.info(`Get games owned by user ${id}`)
     const conn = await getPool().getConnection();
     const query = "SELECT game.id as gameId, title, genre_id as genreId, creation_date as creationDate, " +
         "creator_id as creatorId, price, first_name as creatorFirstName, last_name as creatorLastName,  " +

@@ -1,0 +1,11 @@
+import Logger from "../../config/logger";
+import {getPool} from "../../config/db";
+
+export async function addToWishlist(gameId:number, userId:number) {
+    Logger.info("Adding to Wishlist");
+    const conn = await getPool().getConnection();
+    const query = "INSERT INTO wishlist (game_id, user_id) VALUES (?,?)";
+    const [ result ] = await conn.query(query, [gameId, userId]);
+    await conn.release();
+    return result;
+}
