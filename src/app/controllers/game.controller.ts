@@ -5,6 +5,7 @@ import * as users from "../models/users.model";
 import {validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
 import {error} from "winston";
+import {getOwnedGamesByUserId, getWishistGamesByUserId, getWishlistedGamesByGameId} from "../models/games.model";
 
 const getAllGames = async(req: Request, res: Response): Promise<void> => {
         let specs: string = "";
@@ -98,7 +99,7 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
                     if (specs !== "") {
                         specs += " AND "
                     }
-                    gameList = await games.getOwnedGames(currentUser[0].id, specs)
+                    gameList = await games.getOwnedGamesByUserId(currentUser[0].id, specs)
 
                 } catch (err) {
                     Logger.error(err);
@@ -122,7 +123,7 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
                     specs += " AND "
                 }
                 const currentUser = await users.getUsersByToken(token)
-                gameList = await games.getWishistGames(currentUser[0].id, specs)
+                gameList = await games.getWishistGamesByUserId(currentUser[0].id, specs)
             } catch (err) {
                 res.status(500).send();
                 return;
@@ -195,13 +196,29 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
 }
 
 const getGame = async(req: Request, res: Response): Promise<void> => {
-    const id:number = parseInt(req.params.startIndex, 10);
-    const count:number = parseInt(req.params.count, 10);
+    const id:number = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+        res.status(400).send("Invalid id")
+        return;
+    }
     try {
-        res.status(500).send("Not done yet");
+        const gameList = await games.getGameById(id)
+        for (const game of gameList) {
+            const basPractice: any = game.platformIds
+            game.platformIds = basPractice.split(',').map(Number)
+            game.rating = Number(game.rating)
+        }
+        const ownedUsers = await games.getOwnedGamesByGameId(id);
+        const wishlistUsers = await games.getWishlistedGamesByGameId(id);
+        gameList[0].numberOfOwners = ownedUsers.length;
+        gameList[0].numberOfWishlists = wishlistUsers.length;
+        if (gameList.length === 0) {
+            res.status(404).send("game not found");
+        } else {
+            res.status(200).send(gameList[0]);
+        }
     } catch (err) {
         Logger.error(err);
-        res.statusMessage = "Internal Server Error";
         res.status(500).send();
     }
 }

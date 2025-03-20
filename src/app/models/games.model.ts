@@ -6,7 +6,7 @@ export async function getAllGames():Promise<Game[]> {
     const conn = await getPool().getConnection();
     const query = "SELECT game.id as gameId, title, genre_id as genreId, " +
         "creation_date as creationDate, creator_id as creatorId, price, first_name as creatorFirstName, " +
-        "last_name as creatorLastName,  COALESCE(ROUND(AVG(rating)), 0) as rating, " +
+        "last_name as creatorLastName,  COALESCE(AVG(rating), 0) as rating, " +
         "GROUP_CONCAT(DISTINCT platform_id) as platformIds FROM game " +
         "LEFT JOIN game_platforms on game.id = game_platforms.game_id " +
         "LEFT JOIN game_review on game.id = game_review.game_id " +
@@ -19,7 +19,14 @@ export async function getAllGames():Promise<Game[]> {
 
 export async function getGameById(id: number): Promise<Game[]> {
     const conn = await getPool().getConnection();
-    const query = "SELECT * FROM game WHERE id = ?";
+    const query = "SELECT game.id as gameId, title, description, genre_id as genreId, " +
+        "creation_date as creationDate, creator_id as creatorId, price, first_name as creatorFirstName, " +
+        "last_name as creatorLastName,  COALESCE(AVG(rating), 0) as rating, " +
+        "GROUP_CONCAT(DISTINCT platform_id) as platformIds FROM game " +
+        "LEFT JOIN game_platforms on game.id = game_platforms.game_id " +
+        "LEFT JOIN game_review on game.id = game_review.game_id " +
+        "LEFT JOIN user on game.creator_id = user.id " +
+        "WHERE game.id = ? GROUP BY game.id";
     const [ result ] = await conn.query(query, [id]);
     await conn.release();
     return result;
@@ -37,7 +44,7 @@ export async function getGamesInParameters (specification:string): Promise<Game[
     return result;
 }
 
-export async function getWishistGames(id:number, specification: string):Promise<Game[]> {
+export async function getWishistGamesByUserId(id:number, specification: string):Promise<Game[]> {
     const conn = await getPool().getConnection();
     const query = "SELECT game.id as gameId, title, genre_id as genreId, creation_date as creationDate, " +
         "creator_id as creatorId, price, first_name as creatorFirstName, last_name as creatorLastName,  " +
@@ -50,7 +57,7 @@ export async function getWishistGames(id:number, specification: string):Promise<
     return result;
 }
 
-export async function getOwnedGames(id:number, specification:string):Promise<Game[]> {
+export async function getOwnedGamesByUserId(id:number, specification:string):Promise<Game[]> {
     const conn = await getPool().getConnection();
     const query = "SELECT game.id as gameId, title, genre_id as genreId, creation_date as creationDate, " +
         "creator_id as creatorId, price, first_name as creatorFirstName, last_name as creatorLastName,  " +
@@ -58,6 +65,22 @@ export async function getOwnedGames(id:number, specification:string):Promise<Gam
         "LEFT JOIN game_platforms on game.id = game_platforms.game_id LEFT JOIN game_review on game.id = game_review.game_id " +
         "LEFT JOIN user on game.creator_id = user.id JOIN owned on game.id = owned.game_id " +
         "WHERE "+specification +"owned.user_id = ? GROUP BY game.id ORDER BY creation_date ASC ";
+    const [ result ] = await conn.query(query, [id]);
+    await conn.release();
+    return result;
+}
+
+export async function getOwnedGamesByGameId(id:number):Promise<Game[]> {
+    const conn = await getPool().getConnection();
+    const query = "SELECT DISTINCT(user_id) FROM owned WHERE game_id = ?"
+    const [ result ] = await conn.query(query, [id]);
+    await conn.release();
+    return result;
+}
+
+export async function getWishlistedGamesByGameId(id:number):Promise<Game[]> {
+    const conn = await getPool().getConnection();
+    const query = "SELECT DISTINCT(user_id) FROM wishlist WHERE game_id = ?"
     const [ result ] = await conn.query(query, [id]);
     await conn.release();
     return result;
