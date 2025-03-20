@@ -18,3 +18,12 @@ export async function updateUserImage (id: number, filename: string): Promise<an
     await connection.release();
     return result;
 }
+
+export async function deleteUserImage (id: number): Promise<any> {
+    Logger.info(`Remove image for user ${id}`);
+    const connection = await getPool().getConnection();
+    const query = "UPDATE user SET image_filename=null where id = ?";
+    const [ result ] = await connection.query(query, [id]);
+    await connection.release();
+    return result;
+}

@@ -1,6 +1,7 @@
 import {Request, Response} from "express";
 import Logger from "../../config/logger";
-import * as users from "../models/users.images.model"
+import * as userImages from "../models/users.images.model"
+import * as users from "../models/users.model"
 import {getUser} from "./user.controller";
 import fs from "mz/fs";
 import path from "path";
@@ -13,7 +14,7 @@ const getImage = async (req: Request, res: Response): Promise<void> => {
     }
     let filename = null;
     try {
-        const result = await users.getUsersImage(id)
+        const result = await userImages.getUsersImage(id)
         filename = `${result[0][0].image_filename}`;
     } catch (err) {
         Logger.error(err);
@@ -51,7 +52,7 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
 
     let newImage: boolean = false;
     try {
-        const currentImage = await users.getUsersImage(id);
+        const currentImage = await userImages.getUsersImage(id);
         newImage =  (currentImage[0][0].image_filename === null)
     } catch (err) {
         res.status(500).send();
@@ -66,10 +67,15 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
         const filename = "user" + req.params.id+`.${imageType}`;
         const filepath = path.join(__dirname, `../../../storage/images/`, filename);
         fs.writeFileSync(filepath, req.body);
-        users.updateUserImage(id, filename)
+        userImages.updateUserImage(id, filename)
         if (newImage) {
             res.status(201).send('Image added');
         } else {
+            const oldImageName = user.image_filename
+            Logger.debug(oldImageName)
+            Logger.debug(filename)
+            const oldFilepath = path.join(__dirname, `../../../storage/images/`, oldImageName);
+            await fs.unlinkSync(oldFilepath);
             res.status(200).send("Image updated");
         }
     } catch (err) {
@@ -80,9 +86,42 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
 }
 
 const deleteImage = async (req: Request, res: Response): Promise<void> => {
+    Logger.info(`DELETE image for user ${req.params.id}`);
+    let token = req.headers["x-authorization"] || null
+    if (typeof token !== "string") {
+        token = token[0];
+    }
+    const userId = parseInt(req.params.id,10);
+    if (isNaN(userId)) {
+        res.status(400).send("invalid user id");
+        return;
+    }
+    let user;
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        const userList = await users.getUserById(userId)
+        if (userList.length === 0) {
+            res.status(404).send("No user with given id");
+            return;
+        }
+        user = userList[0]
+    } catch (err) {
+        Logger.error(err);
+        res.status(500).send();
+        return;
+    }
+    if (token === null || token !== user.auth_token) {
+        res.status(403).send("Unauthorized");
+        return;
+    }
+    if (user.image_filename === null) {
+        res.status(404).send("No image to delete");
+        return;
+    }
+    try {
+        const filepath = path.join(__dirname, `../../../storage/images/`, user.image_filename);
+        await fs.unlink(filepath)
+        await userImages.deleteUserImage(user.id)
+        res.status(200).send("Image deleted");
     } catch (err) {
         Logger.error(err);
         res.statusMessage = "Internal Server Error";
