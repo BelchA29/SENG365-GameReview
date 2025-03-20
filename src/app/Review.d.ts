@@ -1,8 +1,8 @@
 type Review = {
-    "review_id": number,
-    "game_id": number,
-    "user_id": number,
+    "reviewerId": number,
     "rating": number,
     "review": string,
+    "reviewerFirstName": string,
+    "reviewerLastName": string,
     "timestamp": Date
 }
