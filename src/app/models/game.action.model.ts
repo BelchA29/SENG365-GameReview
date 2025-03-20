@@ -18,3 +18,12 @@ export async function removeFromWishlist(gameId:number, userId:number) {
     await conn.release();
     return result;
 }
+
+export async function addToOwned(gameId:number, userId:number) {
+    Logger.info("Adding to Owned");
+    const conn = await getPool().getConnection();
+    const query = "INSERT INTO owned (game_id, user_id) VALUES (?,?)";
+    const [ result ] = await conn.query(query, [gameId, userId]);
+    await conn.release();
+    return result;
+}
