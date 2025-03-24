@@ -30,7 +30,7 @@ const getGameReviews = async(req: Request, res: Response): Promise<void> => {
 const addGameReview = async(req: Request, res: Response): Promise<void> => {
     Logger.info("Adding game review");
     const validation = await validate(schemas.game_review_post, req.body);
-    if (!validation) {
+    if (validation !== true) {
         res.status(400).send(`Bad Request: ${validation.toString()}`);
         return;
     }
