@@ -4,9 +4,14 @@ import * as games from "../models/games.model"
 import * as users from "../models/users.model";
 import {validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
-import {getWishlistGamesByUserId} from "../models/games.model";
 
 const getAllGames = async(req: Request, res: Response): Promise<void> => {
+    Logger.info(`GET all games with specs`)
+    const validation = await validate(schemas.game_search, req.query);
+    if (validation !== true) {
+        res.status(400).send(`Bad Request: ${validation.toString()}`);
+        return;
+    }
         let specs: string = "";
         if (req.query.hasOwnProperty("q")) {
             const searchString = String(req.query.q);
@@ -25,37 +30,31 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
         }
         if (req.query.hasOwnProperty("reviewerId")) {
             const reviewerId = req.query.reviewerId;
-            const reviewerList = convertQueryToNumberList(reviewerId)
-            if (reviewerList === null) {
-                res.status(400).send("invalid reviewerId value");
-                return;
-            }
             if (specs !== "") {
                 specs += " AND "
             }
-            specs += `game_review.user_id IN (${reviewerList})`;
+            specs += `game_review.user_id IN (${reviewerId})`;
         }
         if (req.query.hasOwnProperty("genreIds")) {
             const genreId = req.query.genreIds;
-            const genreList = convertQueryToNumberList(genreId);
-            if (genreList === null) {
-                res.status(400).send("invalid genreId value");
-                return;
+            const genreIdArray = Array.isArray(genreId) ? genreId.map(Number) : [Number(genreId)];
+            for (const genre of genreIdArray) {
+                const validPlatform = await games.getGenreById(genre);
+                if (validPlatform === null || validPlatform.length === 0) {
+                    res.status(400).send("invalid platformId");
+                    return;
+                }
             }
             if (specs !== "") {
                 specs += " AND "
             }
-            specs += `genre_id IN (${genreList})`
+            specs += `genre_id IN (${genreId})`
         }
         if (req.query.hasOwnProperty("platformIds")) {
             const platformId = req.query.platformIds;
-            const platformList = convertQueryToNumberList(platformId);
-            if (platformList === null) {
-                res.status(400).send("invalid platform value");
-                return;
-            }
-            for (const platfom of platformList) {
-                const validPlatform = await games.getPlatformById(platfom);
+            const platformIdArray = Array.isArray(platformId) ? platformId.map(Number) : [Number(platformId)];
+            for (const platform of platformIdArray) {
+                const validPlatform = await games.getPlatformById(platform);
                 if (validPlatform === null || validPlatform.length === 0) {
                     res.status(400).send("invalid platformId");
                     return;
@@ -64,48 +63,26 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
             if (specs !== ""){
                 specs += " AND "
             }
-            specs += `platform_id IN (${platformList})`
+            specs += `platform_id IN (${platformId})`
         }
         if (req.query.hasOwnProperty("creatorId")) {
             const creatorId = req.query.creatorId;
-            const creatorList = convertQueryToNumberList(creatorId);
-            if (creatorList === null) {
-                res.status(400).send("invalid creatorId value");
-                return;
-            }
             if (specs !== "") {
                 specs += " AND "
             }
-            specs += `creator_id IN (${creatorList})`
+            specs += `creator_id IN (${creatorId})`
         }
     let gameList: Game[] = [];
-    if (req.query.hasOwnProperty("ownedByMe")) {
-            const ownedByMe = Boolean(req.query.ownedByMe);
-            if (ownedByMe) {
-                let token = req.headers["x-authorization"] || null
-                if (typeof token !== "string") {
-                    token = token[0];
-                }
-                if (token === null) {
-                    res.status(403).send("invalid authorization value");
-                    return;
-                }
-                try {
-                    const currentUser = await users.getUsersByToken(token)
-                    if (specs !== "") {
-                        specs += " AND "
-                    }
-                    gameList = await games.getOwnedGamesByUserId(currentUser[0].id, specs)
+        if (req.query.hasOwnProperty("ownedByMe") && req.query.hasOwnProperty("wishlistedByMe")) {
+            const owned = Boolean(req.query.ownedByMe);
+            const wished = Boolean(req.query.wishlistedByMe);
+            if (owned && wished) {
+                res.status(200).send({games: [], count: 0});
+                return;
 
-                } catch (err) {
-                    Logger.error(err);
-                    res.status(401).send("User not found");
-                    return;
-                }
             }
-        } else if (req.query.hasOwnProperty("whishlistedByMe")) {
-        const whishlistedByMe = Boolean(req.query.whishlistedByMe);
-        if (whishlistedByMe) {
+        }
+    if (req.query.hasOwnProperty("ownedByMe") &&  Boolean(req.query.ownedByMe)) {
             let token = req.headers["x-authorization"] || null
             if (typeof token !== "string") {
                 token = token[0];
@@ -115,15 +92,35 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
                 return;
             }
             try {
+                const currentUser = await users.getUsersByToken(token)
                 if (specs !== "") {
                     specs += " AND "
                 }
-                const currentUser = await users.getUsersByToken(token)
-                gameList = await games.getWishlistGamesByUserId(currentUser[0].id, specs)
+                gameList = await games.getOwnedGamesByUserId(currentUser[0].id, specs)
+
             } catch (err) {
-                res.status(500).send();
+                Logger.error(err);
+                res.status(401).send("User not found");
                 return;
             }
+        } else if (req.query.hasOwnProperty("wishlistedByMe") && Boolean(req.query.whishlistedByMe)) {
+        let token = req.headers["x-authorization"] || null
+        if (typeof token !== "string") {
+            token = token[0];
+        }
+        if (token === null) {
+            res.status(403).send("invalid authorization value");
+            return;
+        }
+        try {
+            if (specs !== "") {
+                specs += " AND "
+            }
+            const currentUser = await users.getUsersByToken(token)
+            gameList = await games.getWishlistGamesByUserId(currentUser[0].id, specs)
+        } catch (err) {
+            res.status(500).send();
+            return;
         }
     }
     if (gameList.length === 0) {
@@ -244,7 +241,7 @@ const addGame = async(req: Request, res: Response): Promise<void> => {
     }
     // validate the fields in the request body are suitable for adding a game
     const validation = await validate(schemas.game_post, req.body);
-    if (!validation) {
+    if (validation !== true) {
         res.status(400).send(`Bad Request: ${validation.toString()}`);
         return;
     }
@@ -368,21 +365,6 @@ const getPlatforms = async(req: Request, res: Response): Promise<void> => {
         Logger.error(err);
         res.status(500);
     }
-}
-
-function convertQueryToNumberList(requestList:any) {
-    let idList: number[] = [];
-    if (typeof requestList === "string") {
-        idList = [Number(requestList)]
-    } else if (Array.isArray(requestList)) {
-        idList = requestList.map((id)=> Number(id));
-    } else {
-        return null;
-    }
-    if (idList.some(isNaN)) {
-        return null;
-    }
-    return idList;
 }
 
 export {getAllGames, getGame, addGame, editGame, deleteGame, getGenres, getPlatforms};
