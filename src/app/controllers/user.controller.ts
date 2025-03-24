@@ -107,11 +107,15 @@ const logout = async (req: Request, res: Response): Promise<void> => {
 }
 
 const view = async (req: Request, res: Response): Promise<void> => {
-    const id = req.params.id;
+    const id = parseInt(req.params.id, 10);
     Logger.info(`View user ${id}`);
+    if (isNaN(id)) {
+        res.status(401).send('Invalid id');
+        return;
+    }
     // retrieve the user from the database based on its id
     try {
-        const result = await getUser(parseInt(id, 10));
+        const result = await getUser(id);
         if (result === null) {
             res.status(404).send('User not found');
             return;
