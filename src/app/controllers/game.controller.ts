@@ -39,9 +39,15 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
             const genreId = req.query.genreIds;
             const genreIdArray = Array.isArray(genreId) ? genreId.map(Number) : [Number(genreId)];
             for (const genre of genreIdArray) {
-                const validPlatform = await games.getGenreById(genre);
-                if (validPlatform === null || validPlatform.length === 0) {
-                    res.status(400).send("invalid platformId");
+                try {
+                    const validPlatform = await games.getGenreById(genre);
+                    if (validPlatform === null || validPlatform.length === 0) {
+                        res.status(400).send("invalid platformId");
+                        return;
+                    }
+                } catch (e) {
+                    Logger.error(e);
+                    res.status(500).send();
                     return;
                 }
             }
@@ -54,9 +60,15 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
             const platformId = req.query.platformIds;
             const platformIdArray = Array.isArray(platformId) ? platformId.map(Number) : [Number(platformId)];
             for (const platform of platformIdArray) {
-                const validPlatform = await games.getPlatformById(platform);
-                if (validPlatform === null || validPlatform.length === 0) {
-                    res.status(400).send("invalid platformId");
+                try {
+                    const validPlatform = await games.getPlatformById(platform);
+                    if (validPlatform === null || validPlatform.length === 0) {
+                        res.status(400).send("invalid platformId");
+                        return;
+                    }
+                } catch (err) {
+                    Logger.error(err);
+                    res.status(500).send();
                     return;
                 }
             }
