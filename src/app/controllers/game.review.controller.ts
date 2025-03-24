@@ -70,7 +70,7 @@ const addGameReview = async(req: Request, res: Response): Promise<void> => {
         res.status(500).send();
         return;
     }
-    if (token === null || user.auth_token !== token) {
+    if (token === null || user.token !== token) {
         res.status(403).send("Unauthorized");
         return;
     }

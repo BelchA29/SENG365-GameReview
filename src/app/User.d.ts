@@ -10,15 +10,15 @@ type User = {
     /**
      * Users first name entered when account is created or edited
      */
-    first_name: string;
+    firstName: string;
     /**
      * Users last name entered when account is created or edited
      */
-    last_name: string;
+    lastName: string;
     /**
      * Location of how to access the users image
      */
-    image_filename: string | null;
+    imageFilename: string | null;
     /**
      * Hashed password entered by user when account is created
      */
@@ -26,5 +26,5 @@ type User = {
     /**
      * author token created when the user logs in
      */
-    auth_token: string | null;
+    token: string | null;
 }

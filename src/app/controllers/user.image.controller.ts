@@ -45,7 +45,7 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
 
     // check authorisation
     const token = req.headers["x-authorization"] || null
-    if (token === null || token!== user.auth_token) {
+    if (token === null || token!== user.token) {
         res.status(403).send('Invalid Token');
         return;
     }
@@ -71,7 +71,7 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
         if (newImage) {
             res.status(201).send('Image added');
         } else {
-            const oldImageName = user.image_filename
+            const oldImageName = user.imageFilename
             const oldFilepath = path.join(__dirname, `../../../storage/images/`, oldImageName);
             await fs.unlinkSync(oldFilepath);
             res.status(200).send("Image updated");
@@ -107,16 +107,16 @@ const deleteImage = async (req: Request, res: Response): Promise<void> => {
         res.status(500).send();
         return;
     }
-    if (token === null || token !== user.auth_token) {
+    if (token === null || token !== user.token) {
         res.status(403).send("Unauthorized");
         return;
     }
-    if (user.image_filename === null) {
+    if (user.imageFilename === null) {
         res.status(404).send("No image to delete");
         return;
     }
     try {
-        const filepath = path.join(__dirname, `../../../storage/images/`, user.image_filename);
+        const filepath = path.join(__dirname, `../../../storage/images/`, user.imageFilename);
         await fs.unlink(filepath)
         await userImages.deleteUserImage(user.id)
         res.status(200).send("Image deleted");
