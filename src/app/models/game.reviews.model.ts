@@ -1,7 +1,7 @@
 import Logger from "../../config/logger";
 import {getPool} from "../../config/db";
 
-export async function getReviewById(id: number): Promise<Review[]> {
+export async function getReviewByGameId(id: number): Promise<Review[]> {
     Logger.info(`Getting reviews for game ${id}`);
     const conn = await getPool().getConnection()
     const query = "SELECT user.id as reviewerId, rating, review, first_name as reviewerFirstName, last_name as reviewerLastName, timestamp " +

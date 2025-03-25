@@ -2,6 +2,7 @@ import {Request, Response} from "express";
 import Logger from "../../config/logger";
 import * as games from "../models/games.model"
 import * as users from "../models/users.model";
+import * as reviews from "../models/game.reviews.model";
 import {validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
 
@@ -230,27 +231,16 @@ const getGame = async(req: Request, res: Response): Promise<void> => {
 
 const addGame = async(req: Request, res: Response): Promise<void> => {
     Logger.info("Adding game");
-    let token = req.headers['x-authorization'] || null;
-    if (token === null) {
-        res.status(401).send("Unauthorized");
+    const token = req.headers['x-authorization'] || null;
+    const userId: number = await getUserIdFromToken(token);
+    if (userId === null) {
+        res.status(401).send('Unauthorized');
         return;
-    }
-    if (typeof token !== "string") {
-        token = token[0];
-    }
-    let userId: number;
-    try {
-        const user = await users.getUsersByToken(token);
-        if (user.length === 0) {
-            res.status(401).send('Unauthorized');
-            return;
-        }
-        userId = user[0].id;
-    } catch (err) {
-        Logger.error(err);
+    } else if (userId === undefined) {
         res.status(500).send();
         return;
     }
+
     // validate the fields in the request body are suitable for adding a game
     const validation = await validate(schemas.game_post, req.body);
     if (validation !== true) {
@@ -258,18 +248,6 @@ const addGame = async(req: Request, res: Response): Promise<void> => {
         return;
     }
     const { title, description, genreId, platformIds, price } = req.body;
-
-    if (title.length > 255) {
-        res.status(400).send("Title too long");
-        return;
-    }
-    if (description.length > 1024) {
-        res.status(400).send("Description is too long");
-        return;
-    }
-    if (isNaN(Number(price))) {
-        res.status(400).send("Price is not a number");
-    }
 
     try {
         const gameWithTitle = await games.getGameByTitle(title);
@@ -337,23 +315,164 @@ const addGame = async(req: Request, res: Response): Promise<void> => {
 
 
 const editGame = async(req: Request, res: Response): Promise<void> => {
+    Logger.info(`PATCH game with id ${req.params.gameId}`);
+    // validate token
+    const token = req.headers['x-authorization'] || null;
+    const userId: number = await getUserIdFromToken(token);
+    if (userId === null) {
+        res.status(401).send('Unauthorized');
+        return;
+    } else if (userId === undefined) {
+        res.status(500).send();
+        return;
+    }
+    // check gameId
+    const gameId = parseInt(req.params.id, 10);
+    if (isNaN(gameId)) {
+        res.status(400).send("Invalid game id");
+    }
+    let gameList: Game[] = [];
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        gameList = await games.getGameById(gameId);
     } catch (err) {
         Logger.error(err);
-        res.statusMessage = "Internal Server Error";
         res.status(500).send();
+        return;
+    }
+    if (gameList.length === 0) {
+        res.status(404).send("No such game found");
+        return;
+    }
+    const game = gameList[0]
+    if (game.creatorId !== userId) {
+        res.status(403).send("Incorrect user authorisation")
+    }
+    // check the values in the request
+    const validation = await validate(schemas.game_patch, req.body);
+    if (validation !== true) {
+        res.status(400).send(`Bad Request: ${validation.toString()}`);
+        return;
+    }
+    const title = req.body.title !== undefined ? req.body.title : game.title;
+    const description = req.body.description !== undefined ? req.body.description : game.description;
+    const genreId = req.body.genreId !== undefined ? req.body.genreId : game.genreId;
+    const price =req.body.price !== undefined ? req.body.price : game.price;
+    Logger.debug(title);
+    Logger.debug(game.title);
+    Logger.debug(req.body.title);
+    if (title !== game.title) {
+        try {
+            const gameWithTitle = await games.getGameByTitle(title);
+            if (gameWithTitle.length > 0) {
+                res.status(403).send("Game with title exists");
+                return;
+            }
+        } catch (err) {
+            Logger.error(err);
+            res.status(500).send();
+            return;
+        }
+    }
+    if (req.body.genreId !== undefined) {
+        try {
+            const gameGenre = await games.getGenreById(genreId)
+            if (gameGenre.length === 0) {
+                res.status(400).send("Genre doesn't exist");
+                return;
+            }
+        } catch (err) {
+            Logger.error(err);
+            res.status(500);
+            return;
+        }
+    }
+    const platformIds = req.body.platformIds;
+    if (platformIds !== undefined) {
+        if (!Array.isArray(platformIds) || platformIds.length === 0) {
+            res.status(400).send("At least one platform needed");
+            return;
+        }
+        for (const platformId of platformIds) {
+            try {
+                const platform = await games.getPlatformById(platformId);
+                if (platform.length === 0) {
+                    res.status(400).send("Platform id doesn't exist");
+                    return;
+                }
+            } catch (err) {
+                Logger.error(err)
+                res.status(500).send()
+                return;
+            }
+        }
+    }
+    try {
+        await games.updateGameDetails(gameId, title, description,genreId, price)
+        if (platformIds === undefined) {
+            res.status(200).send();
+            return;
+        }
+        await games.deleteAllPlatformsForGameId(gameId)
+        for (const platform of platformIds) {
+            await games.insertGamePlatform(gameId, platform)
+        }
+    } catch (err) {
+        Logger.error(err);
+        res.status(500).send();
+        return;
     }
 }
 
 const deleteGame = async(req: Request, res: Response): Promise<void> => {
+    Logger.info(`DELETE game with id ${req.params.id}`);
+    // validate token
+    const token = req.headers['x-authorization'] || null;
+    const userId: number = await getUserIdFromToken(token);
+    if (userId === null) {
+        res.status(401).send('Unauthorized');
+        return;
+    } else if (userId === undefined) {
+        res.status(500).send();
+        return;
+    }
+    // check gameId
+    const gameId = parseInt(req.params.id, 10);
+    if (isNaN(gameId)) {
+        res.status(400).send("Invalid game id");
+    }
+    let gameList: Game[] = [];
     try {
-        res.statusMessage = "Not Implemented";
-        res.status(501).send();
+        gameList = await games.getGameById(gameId);
     } catch (err) {
         Logger.error(err);
-        res.statusMessage = "Internal Server Error";
+        res.status(500).send();
+        return;
+    }
+    if (gameList.length === 0) {
+        res.status(404).send("No such game found");
+        return;
+    }
+    const game = gameList[0]
+    if (game.creatorId !== userId) {
+        res.status(403).send("Incorrect user authorisation");
+    }
+    try {
+        const reviewList = await reviews.getReviewByGameId(gameId);
+        if (reviewList.length > 0) {
+            res.status(403).send("Game has reviews");
+            return;
+        }
+    } catch (err) {
+        Logger.error(err);
+        res.status(500).send();
+        return;
+    }
+    try {
+        await games.deleteGame(gameId);
+        await games.deleteAllPlatformsForGameId(gameId);
+        res.status(200).send();
+    } catch (err) {
+        Logger.error(err);
         res.status(500).send();
     }
 }
@@ -376,6 +495,25 @@ const getPlatforms = async(req: Request, res: Response): Promise<void> => {
     } catch (err) {
         Logger.error(err);
         res.status(500);
+    }
+}
+
+async function getUserIdFromToken(token: string | string[]):Promise<number> {
+    if (token === null) {
+        return null;
+    }
+    if (typeof token !== "string") {
+        token = token[0];
+    }
+    try {
+        const user = await users.getUsersByToken(token);
+        if (user.length === 0) {
+            return null;
+        }
+        return user[0].id;
+    } catch (err) {
+        Logger.error(err);
+        return undefined;
     }
 }
 

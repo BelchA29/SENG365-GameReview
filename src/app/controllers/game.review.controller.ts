@@ -15,7 +15,7 @@ const getGameReviews = async(req: Request, res: Response): Promise<void> => {
         return;
     }
     try {
-        const result = await reviews.getReviewById(gameId)
+        const result = await reviews.getReviewByGameId(gameId)
         if (result.length === 0){
             res.status(404).send("No review review found");
             return;
@@ -92,7 +92,7 @@ const addGameReview = async(req: Request, res: Response): Promise<void> => {
         return;
     }
     try {
-        const currentReview = await reviews.getReviewById(gameId);
+        const currentReview = await reviews.getReviewByGameId(gameId);
         for (const r of currentReview) {
             if (r.reviewerId === user.id) {
                 res.status(403).send("Review already made");

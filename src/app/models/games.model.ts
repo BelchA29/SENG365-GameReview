@@ -145,3 +145,25 @@ export async function insertGamePlatform(gameId:number, platformId:number) {
     await conn.release();
     return result;
 }
+
+export async function updateGameDetails(gameId: number, title:string, description:string, genreId:number, price:number) {
+    const conn = await getPool().getConnection();
+    const query = "UPDATE game set title =?, description = ?, genre_id = ?, price = ? WHERE id = ?";
+    const [ result ] = await conn.query(query, [ title, description, genreId, price, gameId ]);
+    await conn.release();
+    return result;
+}
+
+export async function deleteAllPlatformsForGameId(gameId:number) {
+    const conn = await getPool().getConnection();
+    const query = "DELETE FROM game_platforms WHERE game_id = ?";
+    const [ result ] = await conn.query(query, [gameId]);
+}
+
+export async function deleteGame(gameId:number) {
+    const conn = await getPool().getConnection();
+    const query = "DELETE FROM game WHERE game_id = ?";
+    const [ result ] = await conn.query(query, [gameId]);
+    await conn.release();
+    return result;
+}
