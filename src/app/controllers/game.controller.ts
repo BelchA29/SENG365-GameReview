@@ -202,6 +202,7 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
 }
 
 const getGame = async(req: Request, res: Response): Promise<void> => {
+    Logger.info(`GET gam with id ${req.params.id}`);
     const id:number = parseInt(req.params.id, 10);
     if (isNaN(id)) {
         res.status(400).send("Invalid id")
@@ -214,15 +215,15 @@ const getGame = async(req: Request, res: Response): Promise<void> => {
             game.platformIds = basPractice.split(',').map(Number)
             game.rating = Number(game.rating)
         }
+        if (gameList.length === 0) {
+            res.status(404).send("game not found");
+            return;
+        }
         const ownedUsers = await games.getOwnedGamesByGameId(id);
         const wishlistUsers = await games.getWishlistedGamesByGameId(id);
         gameList[0].numberOfOwners = ownedUsers.length;
         gameList[0].numberOfWishlists = wishlistUsers.length;
-        if (gameList.length === 0) {
-            res.status(404).send("game not found");
-        } else {
-            res.status(200).send(gameList[0]);
-        }
+        res.status(200).send(gameList[0]);
     } catch (err) {
         Logger.error(err);
         res.status(500).send();
