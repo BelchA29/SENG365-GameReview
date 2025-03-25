@@ -158,6 +158,8 @@ export async function deleteAllPlatformsForGameId(gameId:number) {
     const conn = await getPool().getConnection();
     const query = "DELETE FROM game_platforms WHERE game_id = ?";
     const [ result ] = await conn.query(query, [gameId]);
+    await conn.release();
+    return result;
 }
 
 export async function deleteGame(gameId:number) {
