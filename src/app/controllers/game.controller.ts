@@ -163,25 +163,35 @@ const getAllGames = async(req: Request, res: Response): Promise<void> => {
         if (req.query.hasOwnProperty("sortBy")) {
             gameList.sort((a,b)=>a.gameId-b.gameId)
             const sortBy = req.query.sortBy;
-            if (sortBy === "PRICE_ASC") {
-                gameList.sort((a,b)=>a.price-b.price)
-            } else if (sortBy === "PRICE_DESC") {
-                gameList.sort((a,b)=>b.price-a.price)
-            } else if (sortBy === "RATING_ASC") {
-                gameList.sort((a,b)=>a.rating-b.rating)
-            } else if (sortBy === "RATING_DESC") {
-                gameList.sort((a,b)=>b.rating-a.rating)
-            } else if (sortBy === "ALPHABETICAL_ASC") {
-                gameList.sort((a,b) =>a.title.localeCompare(b.title));
-            } else if (sortBy === "ALPHABETICAL_DESC") {
-                gameList.sort((a,b) =>b.title.localeCompare(a.title));
-            } else if (sortBy === "CREATED_ASC") {
-                gameList.sort((a,b) =>a.creationDate.getTime() - b.creationDate.getTime());
-            } else if (sortBy === "CREATED_DESC") {
-                gameList.sort((a,b) =>b.creationDate.getTime() - a.creationDate.getTime());
-            } else {
-                res.status(400).send(`Could not sort by ${sortBy}`);
-                return;
+            switch(sortBy) {
+                case "PRICE_ASC": {
+                gameList.sort((a,b)=>a.price-b.price);
+                 break;
+                } case "PRICE_DESC": {
+                    gameList.sort((a,b)=>b.price-a.price);
+                    break;
+                } case "RATING_ASC": {
+                    gameList.sort((a,b)=>a.rating-b.rating);
+                    break;
+                } case "RATING_DESC": {
+                    gameList.sort((a,b)=>b.rating-a.rating);
+                    break;
+                } case "ALPHABETICAL_ASC": {
+                    gameList.sort((a,b) =>a.title.localeCompare(b.title));
+                    break;
+                } case "ALPHABETICAL_DESC": {
+                    gameList.sort((a,b) =>b.title.localeCompare(a.title));
+                    break;
+                } case "CREATED_ASC": {
+                    gameList.sort((a,b) =>a.creationDate.getTime() - b.creationDate.getTime());
+                    break;
+                } case "CREATED_DESC": {
+                    gameList.sort((a,b) =>b.creationDate.getTime() - a.creationDate.getTime());
+                    break;
+                } default: {
+                    res.status(400).send(`Could not sort by ${sortBy}`);
+                    return;
+                }
             }
         }
         let startIndex = 0;
@@ -362,9 +372,6 @@ const editGame = async(req: Request, res: Response): Promise<void> => {
     const description = req.body.description !== undefined ? req.body.description : game.description;
     const genreId = req.body.genreId !== undefined ? req.body.genreId : game.genreId;
     const price =req.body.price !== undefined ? req.body.price : game.price;
-    Logger.debug(title);
-    Logger.debug(game.title);
-    Logger.debug(req.body.title);
     if (title !== game.title) {
         try {
             const gameWithTitle = await games.getGameByTitle(title);
