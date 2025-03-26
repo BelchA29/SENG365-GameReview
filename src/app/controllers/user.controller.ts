@@ -90,6 +90,9 @@ const logout = async (req: Request, res: Response): Promise<void> => {
     if (authorisedUserId === null) {
         res.status(401).send('Unauthorized');
         return;
+    } else if (authorisedUserId === undefined) {
+        res.status(500).send();
+        return;
     }
 
     // get the token from the request header
@@ -113,6 +116,10 @@ const view = async (req: Request, res: Response): Promise<void> => {
     Logger.info(`View user ${id}`);
     const token = req.headers["x-authorization"] || null;
     const authenticatedUserId = await getUserIdFromToken(token)
+    if (authenticatedUserId === undefined) {
+        res.status(500).send();
+        return;
+    }
     if (isNaN(id)) {
         res.status(401).send('Invalid id');
         return;
@@ -151,6 +158,10 @@ const update = async (req: Request, res: Response): Promise<void> => {
     Logger.info(`Update user: ${req.params.id}`);
     const token = req.headers["x-authorization"] || null;
     const authenticatedUserId = await getUserIdFromToken(token);
+    if (authenticatedUserId === undefined) {
+        res.status(500).send();
+        return;
+    }
     // check that there is a valid id
     const id = parseInt(req.params.id,10)
     if (isNaN(id)) {
