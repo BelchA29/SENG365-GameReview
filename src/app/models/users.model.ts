@@ -32,7 +32,7 @@ export async function getUserById (id: number): Promise<User[]> {
 }
 
 export async function getUsersByToken (token: string): Promise<User[]> {
-    Logger.info(`Getting users by token : ${token}`);
+    Logger.info(`Getting users by token`);
     const conn = await getPool().getConnection();
     const query = 'select id, email, first_name as firstName, last_name as lastName, ' +
         'image_filename as imageFilename, password, auth_token as token from user where auth_token = ?';

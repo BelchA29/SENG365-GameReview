@@ -3,6 +3,7 @@ import Logger from "../../config/logger";
 import * as games from "../models/games.model"
 import * as users from "../models/users.model";
 import * as reviews from "../models/game.reviews.model";
+import * as actions from "../models/game.action.model";
 import {validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
 
@@ -469,8 +470,10 @@ const deleteGame = async(req: Request, res: Response): Promise<void> => {
         return;
     }
     try {
-        await games.deleteGame(gameId);
+        await actions.removeAllFromOwned(gameId)
+        await actions.removeAllFromWishlist(gameId)
         await games.deleteAllPlatformsForGameId(gameId);
+        await games.deleteGame(gameId);
         res.status(200).send();
     } catch (err) {
         Logger.error(err);

@@ -123,6 +123,7 @@ export async function getGenres() {
 
 
 export async function getGameByTitle(title:string):Promise<Game[]> {
+    Logger.info("Get game by title");
     const conn = await getPool().getConnection();
     const query = "SELECT * FROM game WHERE title = ?";
     const [ result ] = await conn.query(query, [title]);
@@ -131,6 +132,7 @@ export async function getGameByTitle(title:string):Promise<Game[]> {
 }
 
 export async function insertGame(title:string, description:string, creatorId:number, genreId:number, price:number) {
+    Logger.info("inserting game into database")
     const conn = await getPool().getConnection();
     const query = "INSERT INTO game (title, description, creation_date, creator_id, genre_id, price) VALUES (?,?,NOW(),?,?,?)";
     const [ result ] = await conn.query(query, [ title, description, creatorId, genreId, price ]);
@@ -139,6 +141,7 @@ export async function insertGame(title:string, description:string, creatorId:num
 }
 
 export async function insertGamePlatform(gameId:number, platformId:number) {
+    Logger.info("inserting game platform into the database")
     const conn = await getPool().getConnection();
     const query = "INSERT INTO game_platforms (game_id, platform_id) VALUES (?,?)";
     const [ result ] = await conn.query(query, [gameId, platformId]);
@@ -147,6 +150,7 @@ export async function insertGamePlatform(gameId:number, platformId:number) {
 }
 
 export async function updateGameDetails(gameId: number, title:string, description:string, genreId:number, price:number) {
+    Logger.info("Updating the game details in the database")
     const conn = await getPool().getConnection();
     const query = "UPDATE game set title =?, description = ?, genre_id = ?, price = ? WHERE id = ?";
     const [ result ] = await conn.query(query, [ title, description, genreId, price, gameId ]);
@@ -155,6 +159,7 @@ export async function updateGameDetails(gameId: number, title:string, descriptio
 }
 
 export async function deleteAllPlatformsForGameId(gameId:number) {
+    Logger.info("Deleting all instances of a game from the platform database")
     const conn = await getPool().getConnection();
     const query = "DELETE FROM game_platforms WHERE game_id = ?";
     const [ result ] = await conn.query(query, [gameId]);
@@ -163,8 +168,9 @@ export async function deleteAllPlatformsForGameId(gameId:number) {
 }
 
 export async function deleteGame(gameId:number) {
+    Logger.info("Deleting game from database")
     const conn = await getPool().getConnection();
-    const query = "DELETE FROM game WHERE game_id = ?";
+    const query = "DELETE FROM game WHERE id = ?";
     const [ result ] = await conn.query(query, [gameId]);
     await conn.release();
     return result;

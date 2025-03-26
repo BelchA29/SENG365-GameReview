@@ -36,3 +36,21 @@ export async function removeFromOwned(gameId:number, userId:number) {
     await conn.release();
     return result;
 }
+
+export async function removeAllFromOwned(gameId:number) {
+    Logger.info("Removed all instances from owned");
+    const conn = await getPool().getConnection();
+    const query = "DELETE from owned where game_id=?";
+    const [ result ] = await conn.query(query, [gameId]);
+    await conn.release();
+    return result;
+}
+
+export async function removeAllFromWishlist(gameId:number) {
+    Logger.info("Removed all instances from wishlist");
+    const conn = await getPool().getConnection();
+    const query = "DELETE from wishlist where game_id=?";
+    const [ result ] = await conn.query(query, [gameId]);
+    await conn.release();
+    return result;
+}
