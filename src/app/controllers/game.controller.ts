@@ -4,8 +4,11 @@ import * as games from "../models/games.model"
 import * as users from "../models/users.model";
 import * as reviews from "../models/game.reviews.model";
 import * as actions from "../models/game.action.model";
+import * as gameImages from "../models/game.images.model";
 import {validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
+import path from "path";
+import fs from "mz/fs";
 
 const getAllGames = async(req: Request, res: Response): Promise<void> => {
     Logger.info(`GET all games with specs`)
@@ -463,6 +466,17 @@ const deleteGame = async(req: Request, res: Response): Promise<void> => {
         if (reviewList.length > 0) {
             res.status(403).send("Game has reviews");
             return;
+        }
+    } catch (err) {
+        Logger.error(err);
+        res.status(500).send();
+        return;
+    }
+    try {
+        const gameImage = await gameImages.getImage(gameId);
+        if (gameImage.length > 0) {
+            const oldFilepath = path.join(__dirname, `../../../storage/images/`, gameImage[0].imageFilename);
+            await fs.unlinkSync(oldFilepath);
         }
     } catch (err) {
         Logger.error(err);
