@@ -145,33 +145,12 @@ const view = async (req: Request, res: Response): Promise<void> => {
 
 const update = async (req: Request, res: Response): Promise<void> => {
     Logger.info(`Update user: ${req.params.id}`);
-    if ("password" in req.body && !("currentPassword" in req.body) || (!("password" in req.body) && "currentPassword" in req.body)) {
-        res.status(400).send("Invalid entries");
-        return;
-    }
-
-    // Match the request body to the update user schema
-    const validation = await validate(schemas.user_edit, req.body);
-    if (validation !== true) {
-        res.statusMessage = `Invalid Input`;
-        res.status(400).send();
-        return;
-    }
 
     // check that there is a valid id
     const id = parseInt(req.params.id,10)
     if (isNaN(id)) {
         res.status(400).send('Invalid Input')
         return;
-    }
-
-    // check if there is an email change that it is not already in use
-    if ("email" in req.body) {
-        const taken = await getUser(req.body.email)
-        if (taken !== null){
-            res.status(403).send("Email already in use");
-            return;
-        }
     }
 
     // get the user from the provided valid id
@@ -188,6 +167,33 @@ const update = async (req: Request, res: Response): Promise<void> => {
         res.status(404).send('User not found');
         return;
     }
+    // Check the current user is logged in
+    if (currentUser.token === null) {
+        res.status(403).send('Invalid access');
+        return;
+    }
+
+    if ("password" in req.body && !("currentPassword" in req.body) || (!("password" in req.body) && "currentPassword" in req.body)) {
+        res.status(400).send("Invalid entries");
+        return;
+    }
+
+    // Match the request body to the update user schema
+    const validation = await validate(schemas.user_edit, req.body);
+    if (validation !== true) {
+        res.statusMessage = `Invalid Input`;
+        res.status(400).send();
+        return;
+    }
+
+    // check if there is an email change that it is not already in use
+    if ("email" in req.body) {
+        const taken = await getUser(req.body.email)
+        if (taken !== null){
+            res.status(403).send("Email already in use");
+            return;
+        }
+    }
 
     // assign all changes to fields and persist unchanged fields
     const firstName = req.body.firstName ?? currentUser.firstName;
@@ -201,7 +207,7 @@ const update = async (req: Request, res: Response): Promise<void> => {
     if ("password" in req.body) {
         const valid = await compare(currentPassword, currentUser.password);
         if (!valid) {
-            res.status(403).send('Invalid login');
+            res.status(403).send('Invalid password');
             return;
         } else {
             password = req.body.password;
@@ -216,12 +222,6 @@ const update = async (req: Request, res: Response): Promise<void> => {
         }
     } else {
         password = currentUser.password;
-    }
-
-    // Check the current user is logged in
-    if (currentUser.token === null) {
-        res.status(403).send('Invalid access');
-        return;
     }
 
     // Update user
