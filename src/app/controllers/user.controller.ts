@@ -4,6 +4,7 @@ import * as schemas from '../resources/schemas.json'
 import {validate} from "../services/validator";
 import * as users from '../models/users.model'
 import {hash, compare} from "../services/passwords";
+import {getUserIdFromToken} from "./game.controller";
 
 
 const register = async (req: Request, res: Response): Promise<void> => {
@@ -85,7 +86,8 @@ const logout = async (req: Request, res: Response): Promise<void> => {
 
     // check that the user is logged in
     let token = req.headers["x-authorization"] || null
-    if (token === null) {
+    const authorisedUserId = await getUserIdFromToken(token)
+    if (authorisedUserId === null) {
         res.status(401).send('Unauthorized');
         return;
     }
@@ -109,6 +111,8 @@ const logout = async (req: Request, res: Response): Promise<void> => {
 const view = async (req: Request, res: Response): Promise<void> => {
     const id = parseInt(req.params.id, 10);
     Logger.info(`View user ${id}`);
+    const token = req.headers["x-authorization"] || null;
+    const authenticatedUserId = await getUserIdFromToken(token)
     if (isNaN(id)) {
         res.status(401).send('Invalid id');
         return;
@@ -123,7 +127,7 @@ const view = async (req: Request, res: Response): Promise<void> => {
         const userDetails = result
         // check if the user is authorised to see the users email
         let authorisedDetails
-        if (userDetails.token !== null) {
+        if (userDetails.id === authenticatedUserId) {
             authorisedDetails = {
                 "email": userDetails.email,
                 "firstName": userDetails.firstName,
@@ -145,7 +149,8 @@ const view = async (req: Request, res: Response): Promise<void> => {
 
 const update = async (req: Request, res: Response): Promise<void> => {
     Logger.info(`Update user: ${req.params.id}`);
-
+    const token = req.headers["x-authorization"] || null;
+    const authenticatedUserId = await getUserIdFromToken(token);
     // check that there is a valid id
     const id = parseInt(req.params.id,10)
     if (isNaN(id)) {
@@ -168,7 +173,7 @@ const update = async (req: Request, res: Response): Promise<void> => {
         return;
     }
     // Check the current user is logged in
-    if (currentUser.token === null) {
+    if (currentUser.token === null || currentUser.id !== authenticatedUserId) {
         res.status(403).send('Invalid access');
         return;
     }

@@ -523,7 +523,7 @@ const getPlatforms = async(req: Request, res: Response): Promise<void> => {
     }
 }
 
-async function getUserIdFromToken(token: string | string[]):Promise<number> {
+export async function getUserIdFromToken(token: string | string[]):Promise<number> {
     if (token === null) {
         return null;
     }
