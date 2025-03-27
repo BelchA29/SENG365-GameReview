@@ -5,6 +5,7 @@ import * as games from "../models/games.model"
 import * as users from "../models/users.model"
 import path from "path";
 import fs from "mz/fs";
+import {getUserIdFromToken} from "../services/get.users";
 
 const getImage = async (req: Request, res: Response): Promise<void> => {
     Logger.info(`GET image for game ${req.params.id}`);
@@ -49,21 +50,19 @@ const getImage = async (req: Request, res: Response): Promise<void> => {
 
 const setImage = async (req: Request, res: Response): Promise<void> => {
     Logger.info("POST game image");
-    let token = req.headers["x-authorization"] || null
-    if (typeof token !== "string") {
-        token = token[0];
+    const token = req.headers["x-authorization"] || null
+    const userId = await getUserIdFromToken(token)
+    if (userId === undefined) {
+        res.status(500).send();
+        return;
     }
-    if (token === null) {
-        res.status(403).send('Invalid Token');
+    if (userId === null) {
+        res.status(403).send('Unauthorised');
         return;
     }
     let user;
     try {
-        const userList = await users.getUsersByToken(token)
-        if (userList.length === 0){
-            res.status(403).send("Unauthorized");
-            return;
-        }
+        const userList = await users.getUserById(userId)
         user = userList[0];
     } catch (err) {
         Logger.error(err);
@@ -78,7 +77,7 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
     try {
         const gameList = await games.getGameById(gameId);
         if (gameList.length === 0){
-            res.status(400).send("No such game");
+            res.status(404).send("No such game");
             return;
         }
         game = gameList[0];
@@ -91,7 +90,7 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
         res.status(400).send("No game found");
         return;
     }
-    if (user === undefined || user.id !== game.creatorId) {
+    if (user.id !== game.creatorId) {
         res.status(403).send("Unauthorized");
         return;
     }

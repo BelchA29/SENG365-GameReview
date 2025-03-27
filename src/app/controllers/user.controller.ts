@@ -4,7 +4,7 @@ import * as schemas from '../resources/schemas.json'
 import {validate} from "../services/validator";
 import * as users from '../models/users.model'
 import {hash, compare} from "../services/passwords";
-import {getUserIdFromToken} from "./game.controller";
+import {getUserIdFromToken, getUser} from "../services/get.users";
 
 
 const register = async (req: Request, res: Response): Promise<void> => {
@@ -19,9 +19,14 @@ const register = async (req: Request, res: Response): Promise<void> => {
     }
 
     // check the email is not already in use by another user
-    const currentUser = await getUser(req.body.email) || null;
+    const currentUser = await getUser(req.body.email);
+    if (currentUser === undefined) {
+        res.status(500).send();
+        return
+    }
     if (currentUser !== null) {
         res.status(403).send(`User already exists ${currentUser}`);
+        return;
     }
 
     // assign the request fields to constants
@@ -50,11 +55,8 @@ const login = async (req: Request, res: Response): Promise<void> => {
         return;
     }
     const {email, password} = req.body;
-    let currentUser = null;
-    try {
-        currentUser = await getUser(email)
-    } catch (err) {
-        Logger.error(err);
+    const currentUser = await getUser(email)
+    if (currentUser === undefined) {
         res.status(500).send();
         return;
     }
@@ -77,6 +79,14 @@ const login = async (req: Request, res: Response): Promise<void> => {
         res.status(500).send();
     }
     const newUser: User = await getUser(currentUser.email);
+    if (newUser === undefined) {
+        res.status(500).send();
+        return;
+    }
+    if (newUser === null) {
+        res.status(404).send("User not found");
+        return;
+    }
     const result = {"userId": newUser.id, "token": newUser.token};
     res.status(200).send(result);
 }
@@ -125,33 +135,31 @@ const view = async (req: Request, res: Response): Promise<void> => {
         return;
     }
     // retrieve the user from the database based on its id
-    try {
         const result = await getUser(id);
-        if (result === null) {
-            res.status(404).send('User not found');
-            return;
-        }
-        const userDetails = result
-        // check if the user is authorised to see the users email
-        let authorisedDetails
-        if (userDetails.id === authenticatedUserId) {
-            authorisedDetails = {
-                "email": userDetails.email,
-                "firstName": userDetails.firstName,
-                "lastName": userDetails.lastName
-            }
-        } else {
-            authorisedDetails = {
-                "firstName": userDetails.firstName,
-                "lastName": userDetails.lastName
-            }
-        }
-        res.status(200).send(authorisedDetails);
-    } catch (err) {
-        Logger.error(err);
-        res.statusMessage = "Internal Server Error";
+    if (result === undefined) {
         res.status(500).send();
+        return;
     }
+    if (result === null) {
+        res.status(404).send('User not found');
+        return;
+    }
+    const userDetails = result
+    // check if the user is authorised to see the users email
+    let authorisedDetails
+    if (userDetails.id === authenticatedUserId) {
+        authorisedDetails = {
+            "email": userDetails.email,
+            "firstName": userDetails.firstName,
+            "lastName": userDetails.lastName
+        }
+    } else {
+        authorisedDetails = {
+            "firstName": userDetails.firstName,
+            "lastName": userDetails.lastName
+        }
+    }
+    res.status(200).send(authorisedDetails);
 }
 
 const update = async (req: Request, res: Response): Promise<void> => {
@@ -170,12 +178,8 @@ const update = async (req: Request, res: Response): Promise<void> => {
     }
 
     // get the user from the provided valid id
-    let currentUser: User = null;
-    try {
-        currentUser = await getUser(id);
-    } catch (err) {
-        Logger.error(err);
-        res.statusMessage = "Internal Server Error";
+    const currentUser = await getUser(id);
+    if (currentUser === undefined) {
         res.status(500).send();
         return;
     }
@@ -205,6 +209,10 @@ const update = async (req: Request, res: Response): Promise<void> => {
     // check if there is an email change that it is not already in use
     if ("email" in req.body) {
         const taken = await getUser(req.body.email)
+        if (taken === undefined) {
+            res.status(500).send();
+            return;
+        }
         if (taken !== null){
             res.status(403).send("Email already in use");
             return;
@@ -248,24 +256,6 @@ const update = async (req: Request, res: Response): Promise<void> => {
         Logger.error(err);
         res.status(500).send(err);
     }
-}
-
-export async function getUser(id: string|number): Promise<User> {
-    try {
-        let result: User[];
-        result = [];
-        if (typeof id === "number") {
-            result = await users.getUserById(id);
-        } else if (typeof id === "string") {
-            result = await users.getUserByEmail(id);
-        }
-        if (result.length > 0) {
-            return result[0];
-        }
-    } catch (err) {
-        Logger.error(err);
-    }
-    return null;
 }
 
 export {register, login, logout, view, update}

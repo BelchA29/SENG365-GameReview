@@ -6,6 +6,7 @@ import * as reviews from "../models/game.reviews.model";
 import * as actions from "../models/game.action.model";
 import * as gameImages from "../models/game.images.model";
 import {validate} from "../services/validator";
+import {getUserIdFromToken} from "../services/get.users";
 import * as schemas from "../resources/schemas.json";
 import path from "path";
 import fs from "mz/fs";
@@ -520,25 +521,6 @@ const getPlatforms = async(req: Request, res: Response): Promise<void> => {
     } catch (err) {
         Logger.error(err);
         res.status(500);
-    }
-}
-
-export async function getUserIdFromToken(token: string | string[]):Promise<number> {
-    if (token === null) {
-        return null;
-    }
-    if (typeof token !== "string") {
-        token = token[0];
-    }
-    try {
-        const user = await users.getUsersByToken(token);
-        if (user.length === 0) {
-            return null;
-        }
-        return user[0].id;
-    } catch (err) {
-        Logger.error(err);
-        return undefined;
     }
 }
 

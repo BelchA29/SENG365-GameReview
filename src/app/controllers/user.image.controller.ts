@@ -2,9 +2,9 @@ import {Request, Response} from "express";
 import Logger from "../../config/logger";
 import * as userImages from "../models/users.images.model"
 import * as users from "../models/users.model"
-import {getUser} from "./user.controller";
 import fs from "mz/fs";
 import path from "path";
+import {getUserIdFromToken, getUser} from "../services/get.users";
 
 const getImage = async (req: Request, res: Response): Promise<void> => {
     Logger.info(`GET image from user: ${req.params.id}`)
@@ -36,18 +36,25 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
         res.status(400).send('Invalid Input')
         return;
     }
+    const token = req.headers["x-authorization"] || null
+    const tokenUserId = await getUserIdFromToken(token);
+    if (tokenUserId === undefined) {
+        res.status(500).send();
+        return;
+    }
+    if (id !== null && tokenUserId !== id) {
+        res.status(403).send('Unauthorised');
+        return;
+    }
     // check a user with the id exists
-    const user = await getUser(id) || null;
+    const user = await getUser(id);
+    if (user === undefined) {
+        res.status(500).send();
+        return;
+    }
     if (user === null) {
         res.status(404).send("Unknown Id")
         return ;
-    }
-
-    // check authorisation
-    const token = req.headers["x-authorization"] || null
-    if (token === null || token!== user.token) {
-        res.status(403).send('Invalid Token');
-        return;
     }
 
     let newImage: boolean = false;
@@ -85,13 +92,19 @@ const setImage = async (req: Request, res: Response): Promise<void> => {
 
 const deleteImage = async (req: Request, res: Response): Promise<void> => {
     Logger.info(`DELETE image for user ${req.params.id}`);
-    let token = req.headers["x-authorization"] || null
-    if (typeof token !== "string") {
-        token = token[0];
-    }
     const userId = parseInt(req.params.id,10);
     if (isNaN(userId)) {
         res.status(400).send("invalid user id");
+        return;
+    }
+    const token = req.headers["x-authorization"] || null
+    const tokenUserId = await getUserIdFromToken(token);
+    if (tokenUserId === undefined) {
+        res.status(500).send();
+        return;
+    }
+    if (userId !== null && tokenUserId !== userId) {
+        res.status(403).send('Unauthorised');
         return;
     }
     let user;
@@ -105,10 +118,6 @@ const deleteImage = async (req: Request, res: Response): Promise<void> => {
     } catch (err) {
         Logger.error(err);
         res.status(500).send();
-        return;
-    }
-    if (token === null || token !== user.token) {
-        res.status(403).send("Unauthorized");
         return;
     }
     if (user.imageFilename === null) {
